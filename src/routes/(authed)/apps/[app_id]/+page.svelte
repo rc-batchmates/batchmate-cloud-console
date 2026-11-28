@@ -1,7 +1,7 @@
 <script lang="ts">
   import { goto, invalidate } from "$app/navigation";
   import ArrowLeftIcon from "@lucide/svelte/icons/arrow-left";
-  import { SLUG_PATTERN, deleteApp, updateApp, type User } from "#lib/api.js";
+  import { SLUG_PATTERN, deleteApp, describeUser, updateApp } from "#lib/api.js";
   import { action } from "#lib/action.svelte.js";
   import ConfirmDialog, { type ConfirmRequest } from "#lib/components/confirm-dialog.svelte";
   import ErrorAlert from "#lib/components/error-alert.svelte";
@@ -13,6 +13,7 @@
   import AccessGrantSection from "./AccessGrantSection.svelte";
   import ClientSection from "./ClientSection.svelte";
   import IdpSection from "./IdpSection.svelte";
+  import OwnerSection from "./OwnerSection.svelte";
   import ResourceSection from "./ResourceSection.svelte";
   import type { PageProps } from "./$types";
 
@@ -58,14 +59,6 @@
       },
     };
   }
-
-  function describeUser(user: User): string {
-    const { name, pronouns } = user.claims;
-    if (!name) {
-      return user.user_id;
-    }
-    return `${name} ${pronouns ? `(${pronouns})` : ""}`;
-  }
 </script>
 
 <svelte:head>
@@ -107,6 +100,7 @@
   </Card.Content>
 </Card.Root>
 
+<OwnerSection {app} invites={data.invites} currentUserId={data.session.user_id} />
 <IdpSection {app} idps={data.idps} />
 <ClientSection {app} />
 <ResourceSection {app} />

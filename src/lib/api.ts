@@ -162,6 +162,14 @@ export function describeOwner(owner: Owner): string {
   return `${name} ${pronouns ? `(${pronouns})` : ""}`;
 }
 
+export function describeUser(user: User): string {
+  const { name, pronouns } = user.claims;
+  if (!name) {
+    return user.user_id;
+  }
+  return `${name} ${pronouns ? `(${pronouns})` : ""}`;
+}
+
 export function createApp(body: { slug: string; name: string }): Promise<App> {
   return request(fetch, "POST", "/api/apps", body);
 }
@@ -286,4 +294,47 @@ export function createAccessGrant(body: {
 
 export function deleteAccessGrant(ruleId: string): Promise<void> {
   return request(fetch, "DELETE", `/api/policy/access-grants/${encodeURIComponent(ruleId)}`);
+}
+
+export function deleteAppOwner(appId: string, ownerUserId: string): Promise<void> {
+  return request(fetch, "DELETE", `${app(appId)}/owners/${encodeURIComponent(ownerUserId)}`);
+}
+
+export type OwnerInviteStatus = "pending" | "accepted" | "declined" | "cancelled";
+
+/** Mirrors `OwnerInviteView` in `console_app/invite_schema.py`. */
+export interface OwnerInvite {
+  invite_id: string;
+  status: OwnerInviteStatus;
+  app: App;
+  invitee: Owner;
+  invited_by: Owner;
+  decided_by: Owner | null;
+  decided_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export async function listOwnerInvites(fetch: Fetch, appId: string): Promise<OwnerInvite[]> {
+  const params = new URLSearchParams({ app_id: appId });
+  const { owner_invites } = await request<{ owner_invites: OwnerInvite[] }>(
+    fetch,
+    "GET",
+    `/api/owner-invites?${params}`,
+  );
+  return owner_invites;
+}
+
+export function createOwnerInvite(body: { app_id: string; user_id: string }): Promise<OwnerInvite> {
+  return request(fetch, "POST", "/api/owner-invites", body);
+}
+
+export function cancelOwnerInvite(inviteId: string): Promise<OwnerInvite> {
+  return request(fetch, "POST", `/api/owner-invites/${encodeURIComponent(inviteId)}/cancel`);
+}
+
+export async function searchUsers(name: string, limit = 20): Promise<Owner[]> {
+  const params = new URLSearchParams({ name, limit: String(limit) });
+  const { users } = await request<{ users: Owner[] }>(fetch, "GET", `/api/users?${params}`);
+  return users;
 }
