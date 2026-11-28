@@ -315,8 +315,9 @@ export interface OwnerInvite {
   updated_at: string;
 }
 
-export async function listOwnerInvites(fetch: Fetch, appId: string): Promise<OwnerInvite[]> {
-  const params = new URLSearchParams({ app_id: appId });
+/** Lists invites for an app the user owns, or the user's received invites when `appId` is omitted. */
+export async function listOwnerInvites(fetch: Fetch, appId?: string): Promise<OwnerInvite[]> {
+  const params = new URLSearchParams(appId === undefined ? {} : { app_id: appId });
   const { owner_invites } = await request<{ owner_invites: OwnerInvite[] }>(
     fetch,
     "GET",
@@ -331,6 +332,14 @@ export function createOwnerInvite(body: { app_id: string; user_id: string }): Pr
 
 export function cancelOwnerInvite(inviteId: string): Promise<OwnerInvite> {
   return request(fetch, "POST", `/api/owner-invites/${encodeURIComponent(inviteId)}/cancel`);
+}
+
+export function acceptOwnerInvite(inviteId: string): Promise<OwnerInvite> {
+  return request(fetch, "POST", `/api/owner-invites/${encodeURIComponent(inviteId)}/accept`);
+}
+
+export function declineOwnerInvite(inviteId: string): Promise<OwnerInvite> {
+  return request(fetch, "POST", `/api/owner-invites/${encodeURIComponent(inviteId)}/decline`);
 }
 
 export async function searchUsers(name: string, limit = 20): Promise<Owner[]> {

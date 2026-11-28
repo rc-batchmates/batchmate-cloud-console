@@ -11,6 +11,7 @@
     { href: "/dashboard", label: "Dashboard" },
     { href: "/apps", label: "Apps" },
     { href: "/catalog", label: "Catalog" },
+    { href: "/inbox", label: "Inbox" },
   ];
 
   const isCurrent = (href: string) => page.url.pathname.startsWith(href);
