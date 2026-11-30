@@ -86,9 +86,7 @@
                   >
                     Decline
                   </Button>
-                  <Button size="sm" disabled={busy} onclick={() => onAccept(invite)}>
-                    Accept
-                  </Button>
+                  <Button size="sm" disabled={busy} onclick={() => onAccept(invite)}>Accept</Button>
                 </div>
               </Table.Cell>
             </Table.Row>

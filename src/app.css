@@ -3,7 +3,6 @@
 @import "shadcn-svelte/tailwind.css";
 @import "@fontsource-variable/inter";
 
-/* Follow the OS color scheme. */
 @custom-variant dark (@media (prefers-color-scheme: dark));
 
 :root {
@@ -79,6 +78,7 @@
     @apply border-border outline-ring/50;
   }
   body {
+    min-width: 320px;
     @apply bg-background text-foreground;
   }
   html {
