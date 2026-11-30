@@ -17,4 +17,12 @@ export default defineConfig({
       adapter: adapter({ fallback: "index.html" }),
     }),
   ],
+  server: {
+    proxy: {
+      "/api": {
+        target: "http://127.0.0.1:4160",
+        xfwd: true,
+      },
+    },
+  },
 });

@@ -1,0 +1,26 @@
+{
+  "identity_provider": {
+    "name": "Dev IdP",
+    "issuer": "http://localhost:4161",
+    "slug": "dev",
+    "authorization_endpoint": "http://localhost:4161/authorize",
+    "token_endpoint": "http://localhost:4161/token",
+    "userinfo_endpoint": "http://localhost:4161/user",
+    "userinfo_claims_map": {
+      "sub": "id",
+      "name": "login",
+      "pronouns": "pronouns",
+      "preferred_username": "login"
+    }
+  },
+  "auth_server": {
+    "issuer": "http://id.localhost:4160"
+  },
+  "console_app": {
+    "origin": "http://localhost:5173",
+    "identity_provider": {
+      "client_id": "dev",
+      "client_secret": "dev"
+    }
+  }
+}
