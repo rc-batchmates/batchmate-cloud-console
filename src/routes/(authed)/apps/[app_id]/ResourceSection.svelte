@@ -1,5 +1,6 @@
 <script lang="ts">
   import { invalidate } from "$app/navigation";
+  import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
   import PencilIcon from "@lucide/svelte/icons/pencil";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
   import PlusIcon from "@lucide/svelte/icons/plus";
@@ -17,6 +18,7 @@
   import { Button } from "#lib/components/ui/button/index.js";
   import * as Card from "#lib/components/ui/card/index.js";
   import * as Dialog from "#lib/components/ui/dialog/index.js";
+  import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import * as Table from "#lib/components/ui/table/index.js";
@@ -125,16 +127,30 @@
                   >
                     <PencilIcon />
                   </Button>
-                  <Button
-                    variant="ghost-destructive"
-                    size="icon-sm"
-                    aria-label="Delete {resource.name}"
-                    title="Delete"
-                    disabled={remove.pending}
-                    onclick={() => onDelete(resource)}
-                  >
-                    <Trash2Icon />
-                  </Button>
+                  <DropdownMenu.Root>
+                    <DropdownMenu.Trigger>
+                      {#snippet child({ props })}
+                        <Button
+                          {...props}
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label="More actions for {resource.name}"
+                        >
+                          <EllipsisIcon />
+                        </Button>
+                      {/snippet}
+                    </DropdownMenu.Trigger>
+                    <DropdownMenu.Content align="end">
+                      <DropdownMenu.Item
+                        variant="destructive"
+                        disabled={remove.pending}
+                        onSelect={() => onDelete(resource)}
+                      >
+                        <Trash2Icon />
+                        Delete
+                      </DropdownMenu.Item>
+                    </DropdownMenu.Content>
+                  </DropdownMenu.Root>
                 </div>
               </Table.Cell>
             </Table.Row>

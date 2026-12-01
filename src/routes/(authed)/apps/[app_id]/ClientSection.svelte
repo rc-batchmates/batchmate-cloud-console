@@ -1,5 +1,6 @@
 <script lang="ts">
   import { invalidate } from "$app/navigation";
+  import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
   import KeyRoundIcon from "@lucide/svelte/icons/key-round";
   import PencilIcon from "@lucide/svelte/icons/pencil";
   import PlusIcon from "@lucide/svelte/icons/plus";
@@ -25,6 +26,7 @@
   import { Button } from "#lib/components/ui/button/index.js";
   import * as Card from "#lib/components/ui/card/index.js";
   import * as Dialog from "#lib/components/ui/dialog/index.js";
+  import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import * as Select from "#lib/components/ui/select/index.js";
@@ -175,30 +177,40 @@
                   >
                     <PencilIcon />
                   </Button>
-                  {#if client.client_type === "confidential"}
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label="Rotate secret for {client.name}"
-                      title="Rotate secret"
-                      disabled={mutate.pending}
-                      onclick={() => onRotate(client)}
-                    >
-                      <KeyRoundIcon />
-                    </Button>
-                  {:else}
-                    <div class="size-8" aria-hidden="true"></div>
-                  {/if}
-                  <Button
-                    variant="ghost-destructive"
-                    size="icon-sm"
-                    aria-label="Delete {client.name}"
-                    title="Delete"
-                    disabled={mutate.pending}
-                    onclick={() => onDelete(client)}
-                  >
-                    <Trash2Icon />
-                  </Button>
+                  <DropdownMenu.Root>
+                    <DropdownMenu.Trigger>
+                      {#snippet child({ props })}
+                        <Button
+                          {...props}
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label="More actions for {client.name}"
+                        >
+                          <EllipsisIcon />
+                        </Button>
+                      {/snippet}
+                    </DropdownMenu.Trigger>
+                    <DropdownMenu.Content align="end">
+                      {#if client.client_type === "confidential"}
+                        <DropdownMenu.Item
+                          disabled={mutate.pending}
+                          onSelect={() => onRotate(client)}
+                        >
+                          <KeyRoundIcon />
+                          Rotate secret
+                        </DropdownMenu.Item>
+                        <DropdownMenu.Separator />
+                      {/if}
+                      <DropdownMenu.Item
+                        variant="destructive"
+                        disabled={mutate.pending}
+                        onSelect={() => onDelete(client)}
+                      >
+                        <Trash2Icon />
+                        Delete
+                      </DropdownMenu.Item>
+                    </DropdownMenu.Content>
+                  </DropdownMenu.Root>
                 </div>
               </Table.Cell>
             </Table.Row>

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { goto, invalidate } from "$app/navigation";
   import ChevronsUpDownIcon from "@lucide/svelte/icons/chevrons-up-down";
+  import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
   import UserMinusIcon from "@lucide/svelte/icons/user-minus";
   import XIcon from "@lucide/svelte/icons/x";
   import UserPlusIcon from "@lucide/svelte/icons/user-plus";
@@ -17,13 +18,16 @@
     type User,
   } from "#lib/api.js";
   import { action } from "#lib/action.svelte.js";
-  import ConfirmDialog, { type ConfirmRequest } from "#lib/components/confirm-dialog.svelte";
+  import ConfirmDialog, {
+    type ConfirmRequest,
+  } from "#lib/components/confirm-dialog.svelte";
   import ErrorAlert from "#lib/components/error-alert.svelte";
   import { Badge } from "#lib/components/ui/badge/index.js";
   import { Button } from "#lib/components/ui/button/index.js";
   import * as Card from "#lib/components/ui/card/index.js";
   import * as Command from "#lib/components/ui/command/index.js";
   import * as Dialog from "#lib/components/ui/dialog/index.js";
+  import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import * as Popover from "#lib/components/ui/popover/index.js";
   import * as Table from "#lib/components/ui/table/index.js";
@@ -32,7 +36,8 @@
     app,
     invites,
     currentUserId,
-  }: { app: AppListItem; invites: OwnerInvite[]; currentUserId: string } = $props();
+  }: { app: AppListItem; invites: OwnerInvite[]; currentUserId: string } =
+    $props();
 
   let confirming = $state<ConfirmRequest | null>(null);
   const remove = action();
@@ -75,7 +80,9 @@
       description: "They will no longer be able to accept it.",
       action: "Cancel invite",
       onconfirm: async () => {
-        const cancelled = await cancel.run(() => cancelOwnerInvite(pending.invite_id));
+        const cancelled = await cancel.run(() =>
+          cancelOwnerInvite(pending.invite_id),
+        );
         if (cancelled) {
           await invalidate("app:apps");
         }
@@ -201,7 +208,9 @@
         <Table.Header>
           <Table.Row>
             <Table.Head>Name</Table.Head>
-            <Table.Head class="w-0"><span class="sr-only">Actions</span></Table.Head>
+            <Table.Head class="w-0">
+              <span class="sr-only">Actions</span>
+            </Table.Head>
           </Table.Row>
         </Table.Header>
         <Table.Body>
@@ -215,19 +224,37 @@
               </Table.Cell>
               <Table.Cell>
                 <div class="flex items-center justify-end gap-1">
-                  <span
-                    title={lastOwner ? "A project must have at least one collaborator" : "Remove"}
-                  >
-                    <Button
-                      variant="ghost-destructive"
-                      size="icon-sm"
-                      aria-label="Remove {describeUser(owner)}"
-                      disabled={remove.pending || lastOwner}
-                      onclick={() => onRemove(owner)}
-                    >
-                      <UserMinusIcon />
-                    </Button>
-                  </span>
+                  <DropdownMenu.Root>
+                    <DropdownMenu.Trigger>
+                      {#snippet child({ props })}
+                        <Button
+                          {...props}
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label="More actions for {describeUser(owner)}"
+                        >
+                          <EllipsisIcon />
+                        </Button>
+                      {/snippet}
+                    </DropdownMenu.Trigger>
+                    <DropdownMenu.Content align="end">
+                      <DropdownMenu.Item
+                        variant="destructive"
+                        disabled={remove.pending || lastOwner}
+                        onSelect={() => onRemove(owner)}
+                      >
+                        <UserMinusIcon />
+                        Remove Collaborator
+                      </DropdownMenu.Item>
+                      {#if lastOwner}
+                        <p
+                          class="max-w-56 px-2 pb-1.5 text-xs text-muted-foreground"
+                        >
+                          A project must have at least one collaborator.
+                        </p>
+                      {/if}
+                    </DropdownMenu.Content>
+                  </DropdownMenu.Root>
                 </div>
               </Table.Cell>
             </Table.Row>
@@ -248,7 +275,9 @@
               <Table.Head>Invitee</Table.Head>
               <Table.Head>Invited by</Table.Head>
               <Table.Head>Sent</Table.Head>
-              <Table.Head class="w-0"><span class="sr-only">Actions</span></Table.Head>
+              <Table.Head class="w-0">
+                <span class="sr-only">Actions</span>
+              </Table.Head>
             </Table.Row>
           </Table.Header>
           <Table.Body>
@@ -260,13 +289,17 @@
                 <Table.Cell title={pending.invited_by.user_id}>
                   {describeOwner(pending.invited_by)}
                 </Table.Cell>
-                <Table.Cell>{new Date(pending.created_at).toLocaleString()}</Table.Cell>
+                <Table.Cell>
+                  {new Date(pending.created_at).toLocaleString()}
+                </Table.Cell>
                 <Table.Cell>
                   <div class="flex items-center justify-end gap-1">
                     <Button
                       variant="ghost-destructive"
                       size="icon-sm"
-                      aria-label="Cancel invite for {describeOwner(pending.invitee)}"
+                      aria-label="Cancel invite for {describeOwner(
+                        pending.invitee,
+                      )}"
                       title="Cancel invite"
                       disabled={cancel.pending}
                       onclick={() => onCancel(pending)}
@@ -313,7 +346,10 @@
                 onkeydown={(event: KeyboardEvent) => {
                   onPickerKeydown(event);
                   if (!event.defaultPrevented) {
-                    (props.onkeydown as ((e: KeyboardEvent) => void) | undefined)?.(event);
+                    (
+                      props.onkeydown as
+                        ((e: KeyboardEvent) => void) | undefined
+                    )?.(event);
                   }
                 }}
               >
@@ -324,7 +360,10 @@
               </Button>
             {/snippet}
           </Popover.Trigger>
-          <Popover.Content class="w-(--bits-popover-anchor-width) p-0" align="start">
+          <Popover.Content
+            class="w-(--bits-popover-anchor-width) p-0"
+            align="start"
+          >
             <Command.Root shouldFilter={false}>
               <Command.Input
                 placeholder="Search by name…"
@@ -335,7 +374,9 @@
                 {#if !query.trim()}
                   <Command.Empty>Type a name to search.</Command.Empty>
                 {:else if searching}
-                  <Command.Loading class="py-6 text-center text-sm">Searching…</Command.Loading>
+                  <Command.Loading class="py-6 text-center text-sm">
+                    Searching…
+                  </Command.Loading>
                 {:else}
                   <Command.Empty>No people found.</Command.Empty>
                 {/if}
@@ -350,7 +391,9 @@
                     >
                       <span>{describeOwner(user)}</span>
                       {#if reason}
-                        <span class="ml-auto text-xs text-muted-foreground">{reason}</span>
+                        <span class="ml-auto text-xs text-muted-foreground">
+                          {reason}
+                        </span>
                       {/if}
                     </Command.Item>
                   {/each}
@@ -363,7 +406,9 @@
       <ErrorAlert error={invite.error} />
       <Dialog.Footer>
         <Button variant="outline" onclick={() => (open = false)}>Cancel</Button>
-        <Button type="submit" disabled={invite.pending || !selected}>Send invite</Button>
+        <Button type="submit" disabled={invite.pending || !selected}>
+          Send invite
+        </Button>
       </Dialog.Footer>
     </form>
   </Dialog.Content>
