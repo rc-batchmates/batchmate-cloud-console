@@ -49,6 +49,7 @@
     else if (rect.right > list.right) tabList.scrollLeft += rect.right - list.right;
   });
 
+
   function onTabChange(value: string) {
     const url = new URL(page.url.href);
     url.searchParams.set("tab", value);
@@ -136,7 +137,7 @@
     class="h-auto w-full justify-start overflow-x-auto overflow-y-hidden p-0 shadow-[inset_0_-1px_0_var(--border)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
   >
     <Tabs.Trigger value="apps" class={tabTrigger}>Apps</Tabs.Trigger>
-    <Tabs.Trigger value="authentication" class={tabTrigger}>Authentication</Tabs.Trigger>
+    <Tabs.Trigger value="authentication" class={tabTrigger}>Sign in with Recurse</Tabs.Trigger>
     <Tabs.Trigger value="resources" class={tabTrigger}>Resources</Tabs.Trigger>
     <Tabs.Trigger value="collaborators" class={tabTrigger}>Collaborators</Tabs.Trigger>
   </Tabs.List>
