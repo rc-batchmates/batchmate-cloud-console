@@ -4,14 +4,15 @@
   import { Button } from "#lib/components/ui/button/index.js";
   import { Badge } from "#lib/components/ui/badge/index.js";
   import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.js";
+  import logo from "#lib/assets/batchmate.png";
   import type { LayoutProps } from "./$types";
 
   let { children, data }: LayoutProps = $props();
 
   let links = $derived([
     { href: "/dashboard", label: "Dashboard", count: 0 },
-    { href: "/apps", label: "Apps", count: 0 },
-    { href: "/catalog", label: "Catalog", count: 0 },
+    { href: "/apps", label: "My Projects", count: 0 },
+    { href: "/catalog", label: "App Catalog", count: 0 },
     { href: "/inbox", label: "Inbox", count: data.inboxCount },
   ]);
 
@@ -38,11 +39,15 @@
             variant="ghost"
             size="icon-sm"
             class="{props.class} relative"
-            aria-label={totalCount > 0 ? `Menu (${totalCount} pending)` : "Menu"}
+            aria-label={totalCount > 0
+              ? `Menu (${totalCount} pending)`
+              : "Menu"}
           >
             <MenuIcon />
             {#if totalCount > 0}
-              <span class="absolute top-1 right-1 size-2 rounded-full bg-primary"></span>
+              <span
+                class="absolute top-1 right-1 size-2 rounded-full bg-primary"
+              ></span>
             {/if}
           </Button>
         {/snippet}
@@ -63,9 +68,21 @@
             {/snippet}
           </DropdownMenu.Item>
         {/each}
+        <DropdownMenu.Separator />
+        <form method="post" action="/api/auth/logout">
+          <DropdownMenu.Item>
+            {#snippet child({ props })}
+              <button {...props} type="submit" class="{props.class} w-full">Log out</button>
+            {/snippet}
+          </DropdownMenu.Item>
+        </form>
       </DropdownMenu.Content>
     </DropdownMenu.Root>
-    <span class="flex-1 font-semibold sm:flex-none">App Gateway</span>
+    <img
+      src={logo}
+      alt=""
+      class="h-8 w-auto rounded-sm [image-rendering:pixelated]"
+    />
     <nav class="hidden flex-1 gap-1 sm:flex">
       {#each links as link (link.href)}
         <Button
@@ -79,7 +96,7 @@
         </Button>
       {/each}
     </nav>
-    <form method="post" action="/api/auth/logout">
+    <form method="post" action="/api/auth/logout" class="hidden sm:block">
       <Button type="submit" variant="outline" size="sm">Log out</Button>
     </form>
   </div>

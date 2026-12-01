@@ -58,6 +58,7 @@
 
   let open = $state(false);
   let appPickerOpen = $state(false);
+  let appQuery = $state("");
   // True when editing an existing app/resource pair, which can't be changed.
   let editing = $state(false);
   let grantAppId = $state("");
@@ -91,6 +92,7 @@
   function startCreate() {
     editing = false;
     grantAppId = "";
+    appQuery = "";
     resourceId = app.resources.length === 1 ? app.resources[0].resource_id : "";
     selected = [];
     save.clear();
@@ -111,9 +113,21 @@
     syncSelected();
   }
 
+  // Typing a character on the closed picker opens it with that character as the search, so the
+  // keyboard flow works without clicking first.
+  function onAppPickerKeydown(event: KeyboardEvent) {
+    if (event.key.length !== 1 || event.key === " " || event.ctrlKey || event.metaKey || event.altKey) {
+      return;
+    }
+    event.preventDefault();
+    appQuery = event.key;
+    appPickerOpen = true;
+  }
+
   function pickApp(appId: string) {
     grantAppId = appId;
     appPickerOpen = false;
+    appQuery = "";
     syncSelected();
   }
 
@@ -170,7 +184,7 @@
 <Card.Root>
   <Card.Header>
     <Card.Title>Access grants</Card.Title>
-    <Card.Description>Apps allowed to access this app's resources.</Card.Description>
+    <Card.Description>Projects allowed to access this project's resources.</Card.Description>
     <Card.Action>
       <Button
         variant="outline"
@@ -185,12 +199,12 @@
     {#if app.resources.length === 0}
       <p class="text-sm text-muted-foreground">Add a resource before granting access to it.</p>
     {:else if groups.length === 0}
-      <p class="text-sm text-muted-foreground">No apps have been granted access.</p>
+      <p class="text-sm text-muted-foreground">No projects have been granted access.</p>
     {:else}
       <Table.Root>
         <Table.Header>
           <Table.Row>
-            <Table.Head>App</Table.Head>
+            <Table.Head>Project</Table.Head>
             <Table.Head>Resource</Table.Head>
             <Table.Head>Access types</Table.Head>
             <Table.Head class="w-0"><span class="sr-only">Actions</span></Table.Head>
@@ -244,16 +258,24 @@
 </Card.Root>
 
 <Dialog.Root bind:open>
-  <Dialog.Content>
+  <Dialog.Content
+    onOpenAutoFocus={(event) => {
+      // When editing, the project is fixed, so keep the default focus.
+      if (!editing) {
+        event.preventDefault();
+        document.getElementById("grant-app")?.focus();
+      }
+    }}
+  >
     <form class="grid gap-4" {onsubmit}>
       <Dialog.Header>
         <Dialog.Title>{editing ? "Edit access" : "Grant access"}</Dialog.Title>
         <Dialog.Description>
-          Choose which kinds of access an app has to one of {app.name}'s resources.
+          Choose which kinds of access a project has to one of {app.name}'s resources.
         </Dialog.Description>
       </Dialog.Header>
       <div class="grid gap-2">
-        <Label for="grant-app">App</Label>
+        <Label for="grant-app">Project</Label>
         <Popover.Root bind:open={appPickerOpen}>
           <Popover.Trigger disabled={editing}>
             {#snippet child({ props })}
@@ -264,9 +286,15 @@
                 role="combobox"
                 aria-expanded={appPickerOpen}
                 class="w-full justify-between font-normal"
+                onkeydown={(event: KeyboardEvent) => {
+                  onAppPickerKeydown(event);
+                  if (!event.defaultPrevented) {
+                    (props.onkeydown as ((e: KeyboardEvent) => void) | undefined)?.(event);
+                  }
+                }}
               >
                 <span class={selectedApp ? "" : "text-muted-foreground"}>
-                  {selectedApp ? describeApp(selectedApp) : "Search apps…"}
+                  {selectedApp ? describeApp(selectedApp) : "Search projects…"}
                 </span>
                 <ChevronsUpDownIcon class="opacity-50" />
               </Button>
@@ -274,9 +302,9 @@
           </Popover.Trigger>
           <Popover.Content class="w-(--bits-popover-anchor-width) p-0" align="start">
             <Command.Root>
-              <Command.Input placeholder="Search by name or slug…" />
+              <Command.Input placeholder="Search by name or slug…" bind:value={appQuery} />
               <Command.List>
-                <Command.Empty>No apps found.</Command.Empty>
+                <Command.Empty>No projects found.</Command.Empty>
                 <Command.Group>
                   {#each apps as a (a.app_id)}
                     <Command.Item

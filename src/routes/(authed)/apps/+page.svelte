@@ -36,18 +36,18 @@
 </script>
 
 <svelte:head>
-  <title>Apps · Console</title>
+  <title>My Projects · Console</title>
 </svelte:head>
 
 <div class="flex items-center justify-between gap-4">
-  <h1 class="text-2xl font-semibold">Apps</h1>
-  <Button onclick={startCreate}>New app</Button>
+  <h1 class="text-2xl font-semibold">My Projects</h1>
+  <Button onclick={startCreate}>New project</Button>
 </div>
 
 <Card.Root>
   <Card.Content>
     {#if data.apps.length === 0}
-      <p class="text-sm text-muted-foreground">You don't have any apps yet.</p>
+      <p class="text-sm text-muted-foreground">You don't have any projects yet.</p>
     {:else}
       <Table.Root>
         <Table.Header>
@@ -55,7 +55,7 @@
             <Table.Head>Name</Table.Head>
             <Table.Head>Slug</Table.Head>
             <Table.Head class="text-right">Identity providers</Table.Head>
-            <Table.Head class="text-right">Clients</Table.Head>
+            <Table.Head class="text-right">Apps</Table.Head>
             <Table.Head class="text-right">Resources</Table.Head>
           </Table.Row>
         </Table.Header>
@@ -81,7 +81,7 @@
   <Dialog.Content>
     <form class="grid gap-4" {onsubmit}>
       <Dialog.Header>
-        <Dialog.Title>New app</Dialog.Title>
+        <Dialog.Title>New project</Dialog.Title>
       </Dialog.Header>
       <div class="grid gap-2">
         <Label for="app-name">Name</Label>
@@ -101,7 +101,7 @@
       <ErrorAlert error={create.error} />
       <Dialog.Footer>
         <Button variant="outline" onclick={() => (open = false)}>Cancel</Button>
-        <Button type="submit" disabled={create.pending}>Create app</Button>
+        <Button type="submit" disabled={create.pending}>Create project</Button>
       </Dialog.Footer>
     </form>
   </Dialog.Content>

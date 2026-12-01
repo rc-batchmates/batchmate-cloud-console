@@ -8,7 +8,7 @@ export const load: PageLoad = async ({ fetch, depends, params }) => {
     return { app: await getCatalogApp(fetch, params.app_slug) };
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) {
-      error(404, "app not found");
+      error(404, "project not found");
     }
     throw err;
   }

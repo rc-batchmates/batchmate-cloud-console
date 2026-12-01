@@ -32,7 +32,7 @@
   function onDecline(invite: OwnerInvite) {
     confirming = {
       title: `Decline invite to ${invite.app.name}?`,
-      description: "You'll need a new invite to become an owner later.",
+      description: "You'll need a new invite to become a collaborator later.",
       action: "Decline",
       onconfirm: async () => {
         accept.clear();
@@ -47,8 +47,8 @@
 
 <Card.Root>
   <Card.Header>
-    <Card.Title>Owner invites</Card.Title>
-    <Card.Description>Invitations to become an owner of an app.</Card.Description>
+    <Card.Title>Collaborator invites</Card.Title>
+    <Card.Description>Invitations to become a collaborator on a project.</Card.Description>
   </Card.Header>
   <Card.Content class="space-y-4">
     <ErrorAlert error={accept.error} />
@@ -59,7 +59,7 @@
       <Table.Root>
         <Table.Header>
           <Table.Row>
-            <Table.Head>App</Table.Head>
+            <Table.Head>Project</Table.Head>
             <Table.Head>Invited by</Table.Head>
             <Table.Head>Sent</Table.Head>
             <Table.Head class="w-0"><span class="sr-only">Actions</span></Table.Head>

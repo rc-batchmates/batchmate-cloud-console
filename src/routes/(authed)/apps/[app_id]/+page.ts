@@ -16,7 +16,7 @@ export const load: PageLoad = async ({ fetch, depends, params }) => {
   ]);
   const app = apps.find((a) => a.app_id === params.app_id);
   if (!app) {
-    error(404, "app not found");
+    error(404, "project not found");
   }
   const pendingInvites = (await invites).filter((i) => i.status === "pending");
   return { app, idps, catalog, grants: await grants, invites: pendingInvites };

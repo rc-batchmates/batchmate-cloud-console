@@ -43,7 +43,7 @@
   function onRemove(owner: User) {
     const self = owner.user_id === currentUserId;
     confirming = {
-      title: self ? "Remove yourself as an owner?" : `Remove ${describeUser(owner)} as an owner?`,
+      title: self ? "Remove yourself as a collaborator?" : `Remove ${describeUser(owner)} as a collaborator?`,
       description: self
         ? `You will no longer be able to manage ${app.name}.`
         : `They will no longer be able to manage ${app.name}.`,
@@ -94,7 +94,7 @@
 
   function unavailableReason(user: Owner): string | null {
     if (ownerIds.has(user.user_id)) {
-      return "Already an owner";
+      return "Already a collaborator";
     }
     if (invitedIds.has(user.user_id)) {
       return "Invite pending";
@@ -142,6 +142,17 @@
     open = true;
   }
 
+  // Typing a character on the closed picker opens it with that character as the search, so the
+  // keyboard flow works without clicking first.
+  function onPickerKeydown(event: KeyboardEvent) {
+    if (event.key.length !== 1 || event.key === " " || event.ctrlKey || event.metaKey || event.altKey) {
+      return;
+    }
+    event.preventDefault();
+    onQueryInput(event.key);
+    pickerOpen = true;
+  }
+
   function pick(user: Owner) {
     selected = user;
     pickerOpen = false;
@@ -165,10 +176,10 @@
 
 <Card.Root>
   <Card.Header>
-    <Card.Title>Owners</Card.Title>
-    <Card.Description>People who can manage this app.</Card.Description>
+    <Card.Title>Collaborators</Card.Title>
+    <Card.Description>People who can manage this project.</Card.Description>
     <Card.Action>
-      <Button variant="outline" size="sm" onclick={startInvite}>Invite owner</Button>
+      <Button variant="outline" size="sm" onclick={startInvite}>Invite collaborator</Button>
     </Card.Action>
   </Card.Header>
   <Card.Content class="space-y-6">
@@ -203,7 +214,7 @@
                     <DropdownMenu.Item
                       variant="destructive"
                       disabled={remove.pending || lastOwner}
-                      title={lastOwner ? "An app must have at least one owner" : undefined}
+                      title={lastOwner ? "A project must have at least one collaborator" : undefined}
                       onSelect={() => onRemove(owner)}
                     >
                       Remove
@@ -272,12 +283,17 @@
 </Card.Root>
 
 <Dialog.Root bind:open>
-  <Dialog.Content>
+  <Dialog.Content
+    onOpenAutoFocus={(event) => {
+      event.preventDefault();
+      document.getElementById("invite-user")?.focus();
+    }}
+  >
     <form class="grid gap-4" {onsubmit}>
       <Dialog.Header>
-        <Dialog.Title>Invite owner</Dialog.Title>
+        <Dialog.Title>Invite collaborator</Dialog.Title>
         <Dialog.Description>
-          The invited person becomes an owner of {app.name} once they accept.
+          The invited person becomes a collaborator on {app.name} once they accept.
         </Dialog.Description>
       </Dialog.Header>
       <div class="grid gap-2">
@@ -292,6 +308,12 @@
                 role="combobox"
                 aria-expanded={pickerOpen}
                 class="w-full justify-between font-normal"
+                onkeydown={(event: KeyboardEvent) => {
+                  onPickerKeydown(event);
+                  if (!event.defaultPrevented) {
+                    (props.onkeydown as ((e: KeyboardEvent) => void) | undefined)?.(event);
+                  }
+                }}
               >
                 <span class={selected ? "" : "text-muted-foreground"}>
                   {selected ? describeOwner(selected) : "Search people…"}

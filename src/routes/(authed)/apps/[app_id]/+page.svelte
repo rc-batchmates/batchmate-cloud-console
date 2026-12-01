@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { goto, invalidate } from "$app/navigation";
+  import { goto, invalidate, replaceState } from "$app/navigation";
+  import { page } from "$app/state";
   import ArrowLeftIcon from "@lucide/svelte/icons/arrow-left";
   import { SLUG_PATTERN, deleteApp, describeUser, updateApp } from "#lib/api.js";
   import { action } from "#lib/action.svelte.js";
@@ -10,6 +11,7 @@
   import * as Dialog from "#lib/components/ui/dialog/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
+  import * as Tabs from "#lib/components/ui/tabs/index.js";
   import AccessGrantSection from "./AccessGrantSection.svelte";
   import ClientSection from "./ClientSection.svelte";
   import IdpSection from "./IdpSection.svelte";
@@ -26,6 +28,32 @@
   let confirming = $state<ConfirmRequest | null>(null);
   const save = action();
   const remove = action();
+
+  const TABS = ["apps", "authentication", "resources", "collaborators"];
+  // Underline tabs on a full-width rule, with the active underline over the rule. The rule is an
+  // inset shadow rather than a border so the underline isn't clipped when the row scrolls on mobile.
+  const tabTrigger =
+    "h-auto flex-none whitespace-nowrap rounded-none px-2 py-2 sm:px-3 group-data-horizontal/tabs:after:bottom-0";
+  let tabList = $state<HTMLElement | null>(null);
+  const initialTab = page.url.searchParams.get("tab") ?? "";
+  let tab = $state(TABS.includes(initialTab) ? initialTab : "apps");
+
+  // On narrow screens the tab row scrolls sideways; keep the active tab in view (including ?tab= links).
+  $effect(() => {
+    void tab;
+    const active = tabList?.querySelector<HTMLElement>('[data-state="active"]');
+    if (!tabList || !active) return;
+    const list = tabList.getBoundingClientRect();
+    const rect = active.getBoundingClientRect();
+    if (rect.left < list.left) tabList.scrollLeft += rect.left - list.left;
+    else if (rect.right > list.right) tabList.scrollLeft += rect.right - list.right;
+  });
+
+  function onTabChange(value: string) {
+    const url = new URL(page.url.href);
+    url.searchParams.set("tab", value);
+    replaceState(url, page.state);
+  }
 
   function startEdit() {
     name = app.name;
@@ -45,9 +73,9 @@
 
   function onDelete() {
     confirming = {
-      title: `Delete app "${app.name}"?`,
-      description: "This also deletes its clients and resources.",
-      action: "Delete app",
+      title: `Delete project "${app.name}"?`,
+      description: "This also deletes its apps and resources.",
+      action: "Delete project",
       onconfirm: async () => {
         const deleted = await remove.run(async () => {
           await deleteApp(app.app_id);
@@ -62,11 +90,11 @@
 </script>
 
 <svelte:head>
-  <title>{app.name} · Apps · Console</title>
+  <title>{app.name} · My Projects · Console</title>
 </svelte:head>
 
 <div class="space-y-2">
-  <Button variant="ghost" size="sm" href="/apps"><ArrowLeftIcon /> All apps</Button>
+  <Button variant="ghost" size="sm" href="/apps"><ArrowLeftIcon /> All projects</Button>
   <div class="flex items-center justify-between gap-4">
     <h1 class="text-2xl font-semibold">{app.name}</h1>
     <div class="flex gap-2">
@@ -80,15 +108,15 @@
 
 <Card.Root>
   <Card.Header>
-    <Card.Title>Details</Card.Title>
+    <Card.Title>Overview</Card.Title>
   </Card.Header>
   <Card.Content>
     <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
       <dt class="text-muted-foreground">Slug</dt>
       <dd><code>{app.slug}</code></dd>
-      <dt class="text-muted-foreground">App ID</dt>
+      <dt class="text-muted-foreground">Project ID</dt>
       <dd><code>{app.app_id}</code></dd>
-      <dt class="text-muted-foreground">Owners</dt>
+      <dt class="text-muted-foreground">Collaborators</dt>
       <dd>
         <ul>
           {#each app.owners as owner (owner.user_id)}
@@ -100,17 +128,37 @@
   </Card.Content>
 </Card.Root>
 
-<OwnerSection {app} invites={data.invites} currentUserId={data.session.user_id} />
-<IdpSection {app} idps={data.idps} />
-<ClientSection {app} />
-<ResourceSection {app} />
-<AccessGrantSection {app} grants={data.grants} apps={data.catalog} />
+<Tabs.Root bind:value={tab} onValueChange={onTabChange}>
+  <Tabs.List
+    bind:ref={tabList}
+    variant="line"
+    class="h-auto w-full justify-start overflow-x-auto overflow-y-hidden p-0 shadow-[inset_0_-1px_0_var(--border)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+  >
+    <Tabs.Trigger value="apps" class={tabTrigger}>Apps</Tabs.Trigger>
+    <Tabs.Trigger value="authentication" class={tabTrigger}>Authentication</Tabs.Trigger>
+    <Tabs.Trigger value="resources" class={tabTrigger}>Resources</Tabs.Trigger>
+    <Tabs.Trigger value="collaborators" class={tabTrigger}>Collaborators</Tabs.Trigger>
+  </Tabs.List>
+  <Tabs.Content value="apps" class="space-y-6 pt-4">
+    <ClientSection {app} />
+  </Tabs.Content>
+  <Tabs.Content value="authentication" class="space-y-6 pt-4">
+    <IdpSection {app} idps={data.idps} />
+  </Tabs.Content>
+  <Tabs.Content value="resources" class="space-y-6 pt-4">
+    <ResourceSection {app} />
+    <AccessGrantSection {app} grants={data.grants} apps={data.catalog} />
+  </Tabs.Content>
+  <Tabs.Content value="collaborators" class="space-y-6 pt-4">
+    <OwnerSection {app} invites={data.invites} currentUserId={data.session.user_id} />
+  </Tabs.Content>
+</Tabs.Root>
 
 <Dialog.Root bind:open>
   <Dialog.Content>
     <form class="grid gap-4" {onsubmit}>
       <Dialog.Header>
-        <Dialog.Title>Edit app</Dialog.Title>
+        <Dialog.Title>Edit project</Dialog.Title>
       </Dialog.Header>
       <div class="grid gap-2">
         <Label for="app-name">Name</Label>

@@ -81,7 +81,7 @@
     confirming = {
       title: `Remove "${appIdp.name}"?`,
       description:
-        "Users will no longer be able to sign in to this app with this identity provider.",
+        "Users will no longer be able to sign in to this project with this identity provider.",
       action: "Remove",
       onconfirm: async () => {
         const removed = await remove.run(async () => {

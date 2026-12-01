@@ -116,8 +116,8 @@
 
   function onDelete(client: Client) {
     confirming = {
-      title: `Delete client "${client.name}"?`,
-      description: "Applications using this client will stop working.",
+      title: `Delete app "${client.name}"?`,
+      description: "Anything using this app will stop working.",
       action: "Delete",
       onconfirm: async () => {
         const deleted = await mutate.run(async () => {
@@ -147,15 +147,15 @@
 
 <Card.Root>
   <Card.Header>
-    <Card.Title>Clients</Card.Title>
+    <Card.Title>Apps</Card.Title>
     <Card.Action>
-      <Button variant="outline" size="sm" onclick={startCreate}>New client</Button>
+      <Button variant="outline" size="sm" onclick={startCreate}>New app</Button>
     </Card.Action>
   </Card.Header>
   <Card.Content class="space-y-4">
     <ErrorAlert error={mutate.error} />
     {#if app.clients.length === 0}
-      <p class="text-sm text-muted-foreground">No clients.</p>
+      <p class="text-sm text-muted-foreground">No apps.</p>
     {:else}
       <Table.Root>
         <Table.Header>
@@ -238,7 +238,7 @@
   <Dialog.Content>
     <form class="grid gap-4" {onsubmit}>
       <Dialog.Header>
-        <Dialog.Title>{editingId ? "Edit client" : "New client"}</Dialog.Title>
+        <Dialog.Title>{editingId ? "Edit app" : "New app"}</Dialog.Title>
       </Dialog.Header>
       <div class="grid gap-2">
         <Label for="client-name">Name</Label>
@@ -292,7 +292,7 @@
       <ErrorAlert error={save.error} />
       <Dialog.Footer>
         <Button variant="outline" onclick={() => (open = false)}>Cancel</Button>
-        <Button type="submit" disabled={save.pending}>{editingId ? "Save" : "Create client"}</Button
+        <Button type="submit" disabled={save.pending}>{editingId ? "Save" : "Create app"}</Button
         >
       </Dialog.Footer>
     </form>

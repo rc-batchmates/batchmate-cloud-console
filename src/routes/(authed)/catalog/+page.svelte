@@ -20,21 +20,21 @@
 </script>
 
 <svelte:head>
-  <title>Catalog · Console</title>
+  <title>App Catalog · Console</title>
 </svelte:head>
 
 <div class="flex flex-wrap items-center justify-between gap-4">
   <div>
-    <h1 class="text-2xl font-semibold">Catalog</h1>
-    <p class="text-sm text-muted-foreground">Browse apps and the resources they provide.</p>
+    <h1 class="text-2xl font-semibold">App Catalog</h1>
+    <p class="text-sm text-muted-foreground">Browse projects and the resources they provide.</p>
   </div>
-  <Input class="w-full sm:w-64" type="search" placeholder="Search apps" bind:value={query} />
+  <Input class="w-full sm:w-64" type="search" placeholder="Search projects" bind:value={query} />
 </div>
 
 {#if data.apps.length === 0}
-  <p class="text-sm text-muted-foreground">No apps have been created yet.</p>
+  <p class="text-sm text-muted-foreground">No projects have been created yet.</p>
 {:else if apps.length === 0}
-  <p class="text-sm text-muted-foreground">No apps match "{query}".</p>
+  <p class="text-sm text-muted-foreground">No projects match "{query}".</p>
 {:else}
   <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
     {#each apps as app (app.app_id)}

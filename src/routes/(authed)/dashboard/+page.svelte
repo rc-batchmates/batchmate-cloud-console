@@ -11,18 +11,18 @@
 
 <Card.Root>
   <Card.Header>
-    <Card.Title>Apps</Card.Title>
-    <Card.Description>Configure identity providers, clients, and resources.</Card.Description>
+    <Card.Title>My Projects</Card.Title>
+    <Card.Description>Configure apps, identity providers, and resources.</Card.Description>
     <Card.Action>
-      <Button variant="outline" href="/apps">Manage apps</Button>
+      <Button variant="outline" href="/apps">Manage projects</Button>
     </Card.Action>
   </Card.Header>
 </Card.Root>
 
 <Card.Root>
   <Card.Header>
-    <Card.Title>Catalog</Card.Title>
-    <Card.Description>Browse apps and the resources they provide.</Card.Description>
+    <Card.Title>App Catalog</Card.Title>
+    <Card.Description>Browse projects and the resources they provide.</Card.Description>
     <Card.Action>
       <Button variant="outline" href="/catalog">Browse catalog</Button>
     </Card.Action>
