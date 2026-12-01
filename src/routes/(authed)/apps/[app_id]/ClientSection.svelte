@@ -28,6 +28,7 @@
   import { Label } from "#lib/components/ui/label/index.js";
   import * as Select from "#lib/components/ui/select/index.js";
   import * as Table from "#lib/components/ui/table/index.js";
+  import { slugify } from "#lib/utils.js";
 
   let { app }: { app: AppListItem } = $props();
 
@@ -113,7 +114,7 @@
       title: `Delete app "${client.name}"?`,
       description: "Anything using this app will stop working.",
       action: "Delete",
-      confirmText: client.name,
+      confirmText: slugify(client.name) || "delete",
       onconfirm: async () => {
         const deleted = await mutate.run(async () => {
           await deleteClient(app.app_id, client.client_id);
