@@ -1,7 +1,9 @@
 <script lang="ts">
   import { goto, invalidate } from "$app/navigation";
   import ChevronsUpDownIcon from "@lucide/svelte/icons/chevrons-up-down";
-  import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
+  import UserMinusIcon from "@lucide/svelte/icons/user-minus";
+  import XIcon from "@lucide/svelte/icons/x";
+  import UserPlusIcon from "@lucide/svelte/icons/user-plus";
   import {
     cancelOwnerInvite,
     createOwnerInvite,
@@ -22,7 +24,6 @@
   import * as Card from "#lib/components/ui/card/index.js";
   import * as Command from "#lib/components/ui/command/index.js";
   import * as Dialog from "#lib/components/ui/dialog/index.js";
-  import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import * as Popover from "#lib/components/ui/popover/index.js";
   import * as Table from "#lib/components/ui/table/index.js";
@@ -188,7 +189,9 @@
     <Card.Title>Collaborators</Card.Title>
     <Card.Description>People who can manage this project.</Card.Description>
     <Card.Action>
-      <Button variant="outline" size="sm" onclick={startInvite}>Invite collaborator</Button>
+      <Button variant="outline" size="sm" onclick={startInvite}>
+        <UserPlusIcon data-icon="inline-start" />Invite collaborator
+      </Button>
     </Card.Action>
   </Card.Header>
   <Card.Content class="space-y-6">
@@ -211,27 +214,21 @@
                 {/if}
               </Table.Cell>
               <Table.Cell>
-                <DropdownMenu.Root>
-                  <DropdownMenu.Trigger>
-                    {#snippet child({ props })}
-                      <Button {...props} variant="ghost" size="icon-sm" aria-label="Actions">
-                        <EllipsisIcon />
-                      </Button>
-                    {/snippet}
-                  </DropdownMenu.Trigger>
-                  <DropdownMenu.Content align="end">
-                    <DropdownMenu.Item
-                      variant="destructive"
+                <div class="flex items-center justify-end gap-1">
+                  <span
+                    title={lastOwner ? "A project must have at least one collaborator" : "Remove"}
+                  >
+                    <Button
+                      variant="ghost-destructive"
+                      size="icon-sm"
+                      aria-label="Remove {describeUser(owner)}"
                       disabled={remove.pending || lastOwner}
-                      title={lastOwner
-                        ? "A project must have at least one collaborator"
-                        : undefined}
-                      onSelect={() => onRemove(owner)}
+                      onclick={() => onRemove(owner)}
                     >
-                      Remove
-                    </DropdownMenu.Item>
-                  </DropdownMenu.Content>
-                </DropdownMenu.Root>
+                      <UserMinusIcon />
+                    </Button>
+                  </span>
+                </div>
               </Table.Cell>
             </Table.Row>
           {/each}
@@ -265,24 +262,18 @@
                 </Table.Cell>
                 <Table.Cell>{new Date(pending.created_at).toLocaleString()}</Table.Cell>
                 <Table.Cell>
-                  <DropdownMenu.Root>
-                    <DropdownMenu.Trigger>
-                      {#snippet child({ props })}
-                        <Button {...props} variant="ghost" size="icon-sm" aria-label="Actions">
-                          <EllipsisIcon />
-                        </Button>
-                      {/snippet}
-                    </DropdownMenu.Trigger>
-                    <DropdownMenu.Content align="end">
-                      <DropdownMenu.Item
-                        variant="destructive"
-                        disabled={cancel.pending}
-                        onSelect={() => onCancel(pending)}
-                      >
-                        Cancel invite
-                      </DropdownMenu.Item>
-                    </DropdownMenu.Content>
-                  </DropdownMenu.Root>
+                  <div class="flex items-center justify-end gap-1">
+                    <Button
+                      variant="ghost-destructive"
+                      size="icon-sm"
+                      aria-label="Cancel invite for {describeOwner(pending.invitee)}"
+                      title="Cancel invite"
+                      disabled={cancel.pending}
+                      onclick={() => onCancel(pending)}
+                    >
+                      <XIcon />
+                    </Button>
+                  </div>
                 </Table.Cell>
               </Table.Row>
             {/each}

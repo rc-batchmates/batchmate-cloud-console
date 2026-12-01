@@ -1,5 +1,7 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
+  import CheckIcon from "@lucide/svelte/icons/check";
+  import PlusIcon from "@lucide/svelte/icons/plus";
   import { SLUG_PATTERN, createApp } from "#lib/api.js";
   import { action } from "#lib/action.svelte.js";
   import ErrorAlert from "#lib/components/error-alert.svelte";
@@ -41,7 +43,7 @@
 
 <div class="flex items-center justify-between gap-4">
   <h1 class="text-2xl font-semibold">My Projects</h1>
-  <Button onclick={startCreate}>New project</Button>
+  <Button onclick={startCreate}><PlusIcon data-icon="inline-start" />New project</Button>
 </div>
 
 <Card.Root>
@@ -52,23 +54,30 @@
       <Table.Root>
         <Table.Header>
           <Table.Row>
-            <Table.Head>Name</Table.Head>
-            <Table.Head>Slug</Table.Head>
-            <Table.Head class="text-right">Identity providers</Table.Head>
-            <Table.Head class="text-right">Apps</Table.Head>
-            <Table.Head class="text-right">Resources</Table.Head>
+            <Table.Head>Project</Table.Head>
+            <Table.Head class="text-center">Apps</Table.Head>
+            <Table.Head class="text-center">Sign in with Recurse</Table.Head>
+            <Table.Head class="text-center">Resources</Table.Head>
+            <Table.Head class="text-center">Collaborators</Table.Head>
           </Table.Row>
         </Table.Header>
         <Table.Body>
           {#each data.apps as app (app.app_id)}
-            <Table.Row>
+            <Table.Row class="relative cursor-pointer">
               <Table.Cell>
-                <a class="font-medium hover:underline" href="/apps/{app.app_id}">{app.name}</a>
+                <a class="font-medium after:absolute after:inset-0" href="/apps/{app.app_id}">{app.name}</a>
+                <span class="text-muted-foreground">(<code class="font-mono">{app.slug}</code>)</span>
               </Table.Cell>
-              <Table.Cell><code class="font-mono">{app.slug}</code></Table.Cell>
-              <Table.Cell class="text-right">{app.idps.length}</Table.Cell>
-              <Table.Cell class="text-right">{app.clients.length}</Table.Cell>
-              <Table.Cell class="text-right">{app.resources.length}</Table.Cell>
+              <Table.Cell class="text-center">{app.clients.length}</Table.Cell>
+              <Table.Cell class="text-center">
+                {#if app.idps.length > 0}
+                  <CheckIcon class="mx-auto size-4" aria-label="On" />
+                {:else}
+                  <span class="sr-only">Off</span>
+                {/if}
+              </Table.Cell>
+              <Table.Cell class="text-center">{app.resources.length}</Table.Cell>
+              <Table.Cell class="text-center">{app.owners.length}</Table.Cell>
             </Table.Row>
           {/each}
         </Table.Body>

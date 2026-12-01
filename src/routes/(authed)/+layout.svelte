@@ -44,11 +44,14 @@
             variant="ghost"
             size="icon-sm"
             class="{props.class} relative text-chrome-foreground hover:bg-white/10 dark:hover:bg-white/10 hover:text-chrome-foreground aria-expanded:bg-white/10 aria-expanded:text-chrome-foreground focus-visible:ring-ring/60"
-            aria-label={totalCount > 0 ? `Menu (${totalCount} pending)` : "Menu"}
+            aria-label={totalCount > 0
+              ? `Menu (${totalCount} pending)`
+              : "Menu"}
           >
             <MenuIcon />
             {#if totalCount > 0}
-              <span class="absolute top-1 right-1 size-2 rounded-full bg-brand"></span>
+              <span class="absolute top-1 right-1 size-2 rounded-full bg-brand"
+              ></span>
             {/if}
           </Button>
         {/snippet}
@@ -73,13 +76,19 @@
         <form method="post" action="/api/auth/logout">
           <DropdownMenu.Item>
             {#snippet child({ props })}
-              <button {...props} type="submit" class="{props.class} w-full"> Log out </button>
+              <button {...props} type="submit" class="{props.class} w-full">
+                Sign out
+              </button>
             {/snippet}
           </DropdownMenu.Item>
         </form>
       </DropdownMenu.Content>
     </DropdownMenu.Root>
-    <img src={logo} alt="" class="h-8 w-auto rounded-sm [image-rendering:pixelated]" />
+    <img
+      src={logo}
+      alt=""
+      class="h-8 w-auto rounded-sm [image-rendering:pixelated]"
+    />
     <nav class="hidden h-full flex-1 gap-1 self-stretch sm:flex">
       {#each links as link (link.href)}
         <a
@@ -99,7 +108,7 @@
         size="sm"
         class="border-white/20 text-chrome-foreground hover:bg-white/10 dark:hover:bg-white/10 hover:text-chrome-foreground focus-visible:ring-ring/60"
       >
-        Log out
+        Sign out
       </Button>
     </form>
   </div>

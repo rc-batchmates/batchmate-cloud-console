@@ -1,5 +1,6 @@
 <script lang="ts">
   import { describeOwner } from "#lib/api.js";
+  import CopyButton from "#lib/components/copy-button.svelte";
   import { Badge } from "#lib/components/ui/badge/index.js";
   import { Button } from "#lib/components/ui/button/index.js";
   import * as Card from "#lib/components/ui/card/index.js";
@@ -67,14 +68,19 @@
         <Table.Header>
           <Table.Row>
             <Table.Head>Name</Table.Head>
-            <Table.Head>URI</Table.Head>
+            <Table.Head>Resource URI</Table.Head>
           </Table.Row>
         </Table.Header>
         <Table.Body>
           {#each app.resources as resource (resource.resource_id)}
             <Table.Row>
               <Table.Cell>{resource.name}</Table.Cell>
-              <Table.Cell><code class="font-mono">{resource.uri}</code></Table.Cell>
+              <Table.Cell>
+                <div class="flex items-center gap-1">
+                  <code class="font-mono">{resource.uri}</code>
+                  <CopyButton value={resource.uri} label="Copy URI for {resource.name}" />
+                </div>
+              </Table.Cell>
             </Table.Row>
           {/each}
         </Table.Body>

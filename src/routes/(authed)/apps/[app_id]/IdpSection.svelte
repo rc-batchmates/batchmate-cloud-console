@@ -2,6 +2,9 @@
   import { invalidate } from "$app/navigation";
   import CircleCheckIcon from "@lucide/svelte/icons/circle-check";
   import CircleDashedIcon from "@lucide/svelte/icons/circle-dashed";
+  import LogInIcon from "@lucide/svelte/icons/log-in";
+  import PencilIcon from "@lucide/svelte/icons/pencil";
+  import UnlinkIcon from "@lucide/svelte/icons/unlink";
   import { deleteAppIdp, type AppListItem, type Idp } from "#lib/api.js";
   import { action } from "#lib/action.svelte.js";
   import ConfirmDialog, { type ConfirmRequest } from "#lib/components/confirm-dialog.svelte";
@@ -26,9 +29,9 @@
     }
     const idpId = recurse.idp_id;
     confirming = {
-      title: "Turn off Sign in with Recurse?",
+      title: "Unlink Sign in with Recurse?",
       description: `People won't be able to sign in to ${app.name} until it's set up again. Your OAuth application on Recurse isn't deleted.`,
-      action: "Remove",
+      action: "Unlink",
       confirmText: app.slug,
       onconfirm: async () => {
         const removed = await remove.run(async () => {
@@ -69,10 +72,10 @@
       </div>
       <div class="flex flex-wrap gap-2">
         <Button variant="outline" size="sm" onclick={() => (setupOpen = true)}>
-          Edit OAuth credentials
+          <PencilIcon data-icon="inline-start" />Edit OAuth credentials
         </Button>
         <Button variant="destructive" size="sm" onclick={onRemove} disabled={remove.pending}>
-          Remove
+          <UnlinkIcon data-icon="inline-start" />Unlink
         </Button>
       </div>
     {:else}
@@ -86,7 +89,9 @@
         </div>
       </div>
       <div class="flex flex-wrap gap-2">
-        <Button size="sm" onclick={() => (setupOpen = true)}>Set up Sign in with Recurse</Button>
+        <Button size="sm" onclick={() => (setupOpen = true)}>
+          <LogInIcon data-icon="inline-start" />Set up Sign in with Recurse
+        </Button>
       </div>
     {/if}
   </Card.Content>

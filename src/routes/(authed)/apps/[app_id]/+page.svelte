@@ -1,6 +1,9 @@
 <script lang="ts">
   import { goto, invalidate, replaceState } from "$app/navigation";
   import { page } from "$app/state";
+  import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
+  import PencilIcon from "@lucide/svelte/icons/pencil";
+  import Trash2Icon from "@lucide/svelte/icons/trash-2";
   import { SLUG_PATTERN, deleteApp, describeUser, updateApp } from "#lib/api.js";
   import { action } from "#lib/action.svelte.js";
   import ConfirmDialog, { type ConfirmRequest } from "#lib/components/confirm-dialog.svelte";
@@ -9,6 +12,7 @@
   import { Button } from "#lib/components/ui/button/index.js";
   import * as Card from "#lib/components/ui/card/index.js";
   import * as Dialog from "#lib/components/ui/dialog/index.js";
+  import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import * as Tabs from "#lib/components/ui/tabs/index.js";
@@ -105,8 +109,30 @@
   <div class="flex items-center justify-between gap-4">
     <h1 class="text-2xl font-semibold">{app.name}</h1>
     <div class="flex gap-2">
-      <Button variant="outline" onclick={startEdit}>Edit</Button>
-      <Button variant="destructive" onclick={onDelete} disabled={remove.pending}>Delete</Button>
+      <Button
+        variant="outline"
+        size="icon"
+        aria-label="Edit project"
+        title="Edit project"
+        onclick={startEdit}
+      >
+        <PencilIcon />
+      </Button>
+      <DropdownMenu.Root>
+        <DropdownMenu.Trigger>
+          {#snippet child({ props })}
+            <Button {...props} variant="outline" size="icon" aria-label="More actions">
+              <EllipsisIcon />
+            </Button>
+          {/snippet}
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Content align="end">
+          <DropdownMenu.Item variant="destructive" disabled={remove.pending} onSelect={onDelete}>
+            <Trash2Icon />
+            Delete project
+          </DropdownMenu.Item>
+        </DropdownMenu.Content>
+      </DropdownMenu.Root>
     </div>
   </div>
 </div>

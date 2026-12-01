@@ -1,6 +1,8 @@
 <script lang="ts">
   import { invalidate } from "$app/navigation";
-  import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
+  import PencilIcon from "@lucide/svelte/icons/pencil";
+  import Trash2Icon from "@lucide/svelte/icons/trash-2";
+  import PlusIcon from "@lucide/svelte/icons/plus";
   import {
     createResource,
     deleteResource,
@@ -10,14 +12,15 @@
   } from "#lib/api.js";
   import { action } from "#lib/action.svelte.js";
   import ConfirmDialog, { type ConfirmRequest } from "#lib/components/confirm-dialog.svelte";
+  import CopyButton from "#lib/components/copy-button.svelte";
   import ErrorAlert from "#lib/components/error-alert.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import * as Card from "#lib/components/ui/card/index.js";
   import * as Dialog from "#lib/components/ui/dialog/index.js";
-  import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import * as Table from "#lib/components/ui/table/index.js";
+  import { slugify } from "#lib/utils.js";
 
   let { app }: { app: AppListItem } = $props();
 
@@ -65,6 +68,7 @@
       title: `Delete resource "${resource.name}"?`,
       description: "This cannot be undone.",
       action: "Delete",
+      confirmText: slugify(resource.name) || "delete",
       onconfirm: async () => {
         const deleted = await remove.run(async () => {
           await deleteResource(app.app_id, resource.resource_id);
@@ -82,7 +86,9 @@
   <Card.Header>
     <Card.Title>Resources</Card.Title>
     <Card.Action>
-      <Button variant="outline" size="sm" onclick={startCreate}>New resource</Button>
+      <Button variant="outline" size="sm" onclick={startCreate}>
+        <PlusIcon data-icon="inline-start" />New resource
+      </Button>
     </Card.Action>
   </Card.Header>
   <Card.Content class="space-y-4">
@@ -94,7 +100,7 @@
         <Table.Header>
           <Table.Row>
             <Table.Head>Name</Table.Head>
-            <Table.Head>URI</Table.Head>
+            <Table.Head>Resource URI</Table.Head>
             <Table.Head class="w-0"><span class="sr-only">Actions</span></Table.Head>
           </Table.Row>
         </Table.Header>
@@ -102,27 +108,34 @@
           {#each app.resources as resource (resource.resource_id)}
             <Table.Row>
               <Table.Cell>{resource.name}</Table.Cell>
-              <Table.Cell><code class="font-mono">{resource.uri}</code></Table.Cell>
               <Table.Cell>
-                <DropdownMenu.Root>
-                  <DropdownMenu.Trigger>
-                    {#snippet child({ props })}
-                      <Button {...props} variant="ghost" size="icon-sm" aria-label="Actions">
-                        <EllipsisIcon />
-                      </Button>
-                    {/snippet}
-                  </DropdownMenu.Trigger>
-                  <DropdownMenu.Content align="end">
-                    <DropdownMenu.Item onSelect={() => startEdit(resource)}>Edit</DropdownMenu.Item>
-                    <DropdownMenu.Item
-                      variant="destructive"
-                      disabled={remove.pending}
-                      onSelect={() => onDelete(resource)}
-                    >
-                      Delete
-                    </DropdownMenu.Item>
-                  </DropdownMenu.Content>
-                </DropdownMenu.Root>
+                <div class="flex items-center gap-1">
+                  <code class="font-mono">{resource.uri}</code>
+                  <CopyButton value={resource.uri} label="Copy URI for {resource.name}" />
+                </div>
+              </Table.Cell>
+              <Table.Cell>
+                <div class="flex items-center justify-end gap-1">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Edit {resource.name}"
+                    title="Edit"
+                    onclick={() => startEdit(resource)}
+                  >
+                    <PencilIcon />
+                  </Button>
+                  <Button
+                    variant="ghost-destructive"
+                    size="icon-sm"
+                    aria-label="Delete {resource.name}"
+                    title="Delete"
+                    disabled={remove.pending}
+                    onclick={() => onDelete(resource)}
+                  >
+                    <Trash2Icon />
+                  </Button>
+                </div>
               </Table.Cell>
             </Table.Row>
           {/each}

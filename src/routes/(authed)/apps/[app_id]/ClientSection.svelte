@@ -1,7 +1,9 @@
 <script lang="ts">
   import { invalidate } from "$app/navigation";
-  import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
+  import KeyRoundIcon from "@lucide/svelte/icons/key-round";
+  import PencilIcon from "@lucide/svelte/icons/pencil";
   import PlusIcon from "@lucide/svelte/icons/plus";
+  import Trash2Icon from "@lucide/svelte/icons/trash-2";
   import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
   import XIcon from "@lucide/svelte/icons/x";
   import {
@@ -23,7 +25,6 @@
   import { Button } from "#lib/components/ui/button/index.js";
   import * as Card from "#lib/components/ui/card/index.js";
   import * as Dialog from "#lib/components/ui/dialog/index.js";
-  import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import * as Select from "#lib/components/ui/select/index.js";
@@ -99,6 +100,7 @@
       title: `Rotate the secret for "${client.name}"?`,
       description: "The current secret stops working immediately.",
       action: "Rotate secret",
+      confirmText: slugify(client.name) || "rotate",
       onconfirm: async () => {
         const rotated = await mutate.run(() => rotateClientSecret(app.app_id, client.client_id));
         if (rotated) {
@@ -132,7 +134,9 @@
   <Card.Header>
     <Card.Title>Apps</Card.Title>
     <Card.Action>
-      <Button variant="outline" size="sm" onclick={startCreate}>New app</Button>
+      <Button variant="outline" size="sm" onclick={startCreate}>
+        <PlusIcon data-icon="inline-start" />New app
+      </Button>
     </Card.Action>
   </Card.Header>
   <Card.Content class="space-y-4">
@@ -146,7 +150,6 @@
             <Table.Head>Name</Table.Head>
             <Table.Head>Type</Table.Head>
             <Table.Head>Client ID</Table.Head>
-            <Table.Head>Redirect URIs</Table.Head>
             <Table.Head class="w-0"><span class="sr-only">Actions</span></Table.Head>
           </Table.Row>
         </Table.Header>
@@ -162,45 +165,41 @@
                 </div>
               </Table.Cell>
               <Table.Cell>
-                {#if client.redirect_uris.length}
-                  <ul>
-                    {#each client.redirect_uris as uri, i (i)}
-                      <li><code class="font-mono">{uri}</code></li>
-                    {/each}
-                  </ul>
-                {:else}
-                  <span class="text-muted-foreground">None</span>
-                {/if}
-              </Table.Cell>
-              <Table.Cell>
-                <DropdownMenu.Root>
-                  <DropdownMenu.Trigger>
-                    {#snippet child({ props })}
-                      <Button {...props} variant="ghost" size="icon-sm" aria-label="Actions">
-                        <EllipsisIcon />
-                      </Button>
-                    {/snippet}
-                  </DropdownMenu.Trigger>
-                  <DropdownMenu.Content align="end">
-                    <DropdownMenu.Item onSelect={() => startEdit(client)}>Edit</DropdownMenu.Item>
-                    {#if client.client_type === "confidential"}
-                      <DropdownMenu.Item
-                        disabled={mutate.pending}
-                        onSelect={() => onRotate(client)}
-                      >
-                        Rotate secret
-                      </DropdownMenu.Item>
-                    {/if}
-                    <DropdownMenu.Separator />
-                    <DropdownMenu.Item
-                      variant="destructive"
+                <div class="flex items-center justify-end gap-1">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Edit {client.name}"
+                    title="Edit"
+                    onclick={() => startEdit(client)}
+                  >
+                    <PencilIcon />
+                  </Button>
+                  {#if client.client_type === "confidential"}
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="Rotate secret for {client.name}"
+                      title="Rotate secret"
                       disabled={mutate.pending}
-                      onSelect={() => onDelete(client)}
+                      onclick={() => onRotate(client)}
                     >
-                      Delete
-                    </DropdownMenu.Item>
-                  </DropdownMenu.Content>
-                </DropdownMenu.Root>
+                      <KeyRoundIcon />
+                    </Button>
+                  {:else}
+                    <div class="size-8" aria-hidden="true"></div>
+                  {/if}
+                  <Button
+                    variant="ghost-destructive"
+                    size="icon-sm"
+                    aria-label="Delete {client.name}"
+                    title="Delete"
+                    disabled={mutate.pending}
+                    onclick={() => onDelete(client)}
+                  >
+                    <Trash2Icon />
+                  </Button>
+                </div>
               </Table.Cell>
             </Table.Row>
           {/each}

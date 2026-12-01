@@ -1,7 +1,9 @@
 <script lang="ts">
   import { invalidate } from "$app/navigation";
   import ChevronsUpDownIcon from "@lucide/svelte/icons/chevrons-up-down";
-  import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
+  import BanIcon from "@lucide/svelte/icons/ban";
+  import PencilIcon from "@lucide/svelte/icons/pencil";
+  import ShieldPlusIcon from "@lucide/svelte/icons/shield-plus";
   import {
     ACCESS_TYPES,
     createAccessGrant,
@@ -20,7 +22,6 @@
   import { Checkbox } from "#lib/components/ui/checkbox/index.js";
   import * as Command from "#lib/components/ui/command/index.js";
   import * as Dialog from "#lib/components/ui/dialog/index.js";
-  import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import * as Popover from "#lib/components/ui/popover/index.js";
   import * as Select from "#lib/components/ui/select/index.js";
@@ -196,8 +197,10 @@
         variant="outline"
         size="sm"
         onclick={startCreate}
-        disabled={app.resources.length === 0}>Grant access</Button
+        disabled={app.resources.length === 0}
       >
+        <ShieldPlusIcon data-icon="inline-start" />Grant access
+      </Button>
     </Card.Action>
   </Card.Header>
   <Card.Content class="space-y-4">
@@ -221,9 +224,12 @@
             <Table.Row>
               <Table.Cell>
                 {group.app.name}
-                <code class="font-mono text-muted-foreground">{group.app.slug}</code>
+                <span class="text-muted-foreground">(<code class="font-mono">{group.app.slug}</code>)</span>
               </Table.Cell>
-              <Table.Cell title={group.resource.uri}>{group.resource.name}</Table.Cell>
+              <Table.Cell>
+                {group.resource.name}
+                <span class="text-muted-foreground">(<code class="font-mono">{group.resource.uri}</code>)</span>
+              </Table.Cell>
               <Table.Cell>
                 <div class="flex flex-wrap gap-1">
                   {#each group.grants as grant (grant.rule_id)}
@@ -236,25 +242,27 @@
                 </div>
               </Table.Cell>
               <Table.Cell>
-                <DropdownMenu.Root>
-                  <DropdownMenu.Trigger>
-                    {#snippet child({ props })}
-                      <Button {...props} variant="ghost" size="icon-sm" aria-label="Actions">
-                        <EllipsisIcon />
-                      </Button>
-                    {/snippet}
-                  </DropdownMenu.Trigger>
-                  <DropdownMenu.Content align="end">
-                    <DropdownMenu.Item onSelect={() => startEdit(group)}>Edit</DropdownMenu.Item>
-                    <DropdownMenu.Item
-                      variant="destructive"
-                      disabled={remove.pending}
-                      onSelect={() => onRevoke(group)}
-                    >
-                      Revoke
-                    </DropdownMenu.Item>
-                  </DropdownMenu.Content>
-                </DropdownMenu.Root>
+                <div class="flex items-center justify-end gap-1">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Edit access for {group.app.name}"
+                    title="Edit"
+                    onclick={() => startEdit(group)}
+                  >
+                    <PencilIcon />
+                  </Button>
+                  <Button
+                    variant="ghost-destructive"
+                    size="icon-sm"
+                    aria-label="Revoke access for {group.app.name}"
+                    title="Revoke"
+                    disabled={remove.pending}
+                    onclick={() => onRevoke(group)}
+                  >
+                    <BanIcon />
+                  </Button>
+                </div>
               </Table.Cell>
             </Table.Row>
           {/each}
