@@ -48,6 +48,7 @@
         ? `You will no longer be able to manage ${app.name}.`
         : `They will no longer be able to manage ${app.name}.`,
       action: "Remove",
+      confirmText: app.slug,
       onconfirm: async () => {
         const removed = await remove.run(async () => {
           await deleteAppOwner(app.app_id, owner.user_id);

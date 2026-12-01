@@ -76,6 +76,7 @@
       title: `Delete project "${app.name}"?`,
       description: "This also deletes its apps and resources.",
       action: "Delete project",
+      confirmText: app.slug,
       onconfirm: async () => {
         const deleted = await remove.run(async () => {
           await deleteApp(app.app_id);

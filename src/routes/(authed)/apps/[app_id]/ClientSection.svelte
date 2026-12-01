@@ -119,6 +119,7 @@
       title: `Delete app "${client.name}"?`,
       description: "Anything using this app will stop working.",
       action: "Delete",
+      confirmText: client.name,
       onconfirm: async () => {
         const deleted = await mutate.run(async () => {
           await deleteClient(app.app_id, client.client_id);
