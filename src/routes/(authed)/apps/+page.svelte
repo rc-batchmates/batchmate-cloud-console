@@ -65,7 +65,7 @@
               <Table.Cell>
                 <a class="font-medium hover:underline" href="/apps/{app.app_id}">{app.name}</a>
               </Table.Cell>
-              <Table.Cell><code>{app.slug}</code></Table.Cell>
+              <Table.Cell><code class="font-mono">{app.slug}</code></Table.Cell>
               <Table.Cell class="text-right">{app.idps.length}</Table.Cell>
               <Table.Cell class="text-right">{app.clients.length}</Table.Cell>
               <Table.Cell class="text-right">{app.resources.length}</Table.Cell>

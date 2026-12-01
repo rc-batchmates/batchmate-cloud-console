@@ -77,12 +77,7 @@
     <code class="min-w-0 flex-1 text-xs break-all">
       {recurse.redirect_uri}
     </code>
-    <Button
-      variant="ghost"
-      size="icon-sm"
-      aria-label="Copy redirect URI"
-      onclick={copyRedirectUri}
-    >
+    <Button variant="ghost" size="icon-sm" aria-label="Copy redirect URI" onclick={copyRedirectUri}>
       {#if copied}<CheckIcon />{:else}<CopyIcon />{/if}
     </Button>
   </div>
@@ -101,9 +96,7 @@
     <form class="grid gap-4" {onsubmit}>
       <Dialog.Header>
         <Dialog.Title>
-          {configured
-            ? "Edit Recurse OAuth credentials"
-            : "Set up Sign in with Recurse"}
+          {configured ? "Edit Recurse OAuth credentials" : "Set up Sign in with Recurse"}
         </Dialog.Title>
         <Dialog.Description>
           {#if configured}
@@ -130,9 +123,7 @@
           {@render redirectUri()}
         </div>
       {:else}
-        <ol
-          class="list-decimal space-y-4 pl-5 text-sm marker:text-muted-foreground"
-        >
+        <ol class="list-decimal space-y-4 pl-5 text-sm marker:text-muted-foreground">
           <li>
             Open your
             <a
@@ -146,9 +137,7 @@
           </li>
           <li class="space-y-2">
             <p>
-              Create a <strong class="font-medium">
-                new OAuth application
-              </strong>
+              Create a <strong class="font-medium"> new OAuth application </strong>
               and set its
               <strong class="font-medium">Redirect URI</strong> to:
             </p>
@@ -164,12 +153,7 @@
 
       <div class="grid gap-2">
         <Label for="recurse-client-id">Client ID</Label>
-        <Input
-          id="recurse-client-id"
-          bind:value={clientId}
-          required
-          autocomplete="off"
-        />
+        <Input id="recurse-client-id" bind:value={clientId} required autocomplete="off" />
       </div>
       <div class="grid gap-2">
         <Label for="recurse-client-secret">Client secret</Label>
@@ -188,9 +172,7 @@
           <Button
             variant="outline"
             size="icon"
-            aria-label={showSecret
-              ? "Hide client secret"
-              : "Show client secret"}
+            aria-label={showSecret ? "Hide client secret" : "Show client secret"}
             aria-pressed={showSecret}
             onclick={() => (showSecret = !showSecret)}
           >
@@ -201,10 +183,7 @@
       <ErrorAlert error={save.error} />
       <Dialog.Footer>
         <Button variant="outline" onclick={() => (open = false)}>Cancel</Button>
-        <Button
-          type="submit"
-          disabled={save.pending || !clientId.trim() || !clientSecret.trim()}
-        >
+        <Button type="submit" disabled={save.pending || !clientId.trim() || !clientSecret.trim()}>
           {configured ? "Save credentials" : "Connect Recurse"}
         </Button>
       </Dialog.Footer>

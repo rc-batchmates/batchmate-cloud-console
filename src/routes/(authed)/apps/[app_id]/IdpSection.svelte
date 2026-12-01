@@ -4,9 +4,7 @@
   import CircleDashedIcon from "@lucide/svelte/icons/circle-dashed";
   import { deleteAppIdp, type AppListItem, type Idp } from "#lib/api.js";
   import { action } from "#lib/action.svelte.js";
-  import ConfirmDialog, {
-    type ConfirmRequest,
-  } from "#lib/components/confirm-dialog.svelte";
+  import ConfirmDialog, { type ConfirmRequest } from "#lib/components/confirm-dialog.svelte";
   import ErrorAlert from "#lib/components/error-alert.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import * as Card from "#lib/components/ui/card/index.js";
@@ -61,9 +59,7 @@
       </p>
     {:else if configured}
       <div class="flex items-start gap-3">
-        <CircleCheckIcon
-          class="mt-0.5 size-5 shrink-0 text-green-600 dark:text-green-500"
-        />
+        <CircleCheckIcon class="mt-0.5 size-5 shrink-0 text-success" />
         <div>
           <p class="font-medium">Recurse sign-in is set up</p>
           <p class="text-sm text-muted-foreground">
@@ -75,20 +71,13 @@
         <Button variant="outline" size="sm" onclick={() => (setupOpen = true)}>
           Edit OAuth credentials
         </Button>
-        <Button
-          variant="destructive"
-          size="sm"
-          onclick={onRemove}
-          disabled={remove.pending}
-        >
+        <Button variant="destructive" size="sm" onclick={onRemove} disabled={remove.pending}>
           Remove
         </Button>
       </div>
     {:else}
       <div class="flex items-start gap-3">
-        <CircleDashedIcon
-          class="mt-0.5 size-5 shrink-0 text-muted-foreground"
-        />
+        <CircleDashedIcon class="mt-0.5 size-5 shrink-0 text-muted-foreground" />
         <div>
           <p class="font-medium">Recurse sign-in isn't set up</p>
           <p class="text-sm text-muted-foreground">
@@ -97,9 +86,7 @@
         </div>
       </div>
       <div class="flex flex-wrap gap-2">
-        <Button size="sm" onclick={() => (setupOpen = true)}>
-          Set up Sign in with Recurse
-        </Button>
+        <Button size="sm" onclick={() => (setupOpen = true)}>Set up Sign in with Recurse</Button>
       </div>
     {/if}
   </Card.Content>

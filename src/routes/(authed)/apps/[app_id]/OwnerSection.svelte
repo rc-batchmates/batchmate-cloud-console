@@ -43,7 +43,9 @@
   function onRemove(owner: User) {
     const self = owner.user_id === currentUserId;
     confirming = {
-      title: self ? "Remove yourself as a collaborator?" : `Remove ${describeUser(owner)} as a collaborator?`,
+      title: self
+        ? "Remove yourself as a collaborator?"
+        : `Remove ${describeUser(owner)} as a collaborator?`,
       description: self
         ? `You will no longer be able to manage ${app.name}.`
         : `They will no longer be able to manage ${app.name}.`,
@@ -146,7 +148,13 @@
   // Typing a character on the closed picker opens it with that character as the search, so the
   // keyboard flow works without clicking first.
   function onPickerKeydown(event: KeyboardEvent) {
-    if (event.key.length !== 1 || event.key === " " || event.ctrlKey || event.metaKey || event.altKey) {
+    if (
+      event.key.length !== 1 ||
+      event.key === " " ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey
+    ) {
       return;
     }
     event.preventDefault();
@@ -215,7 +223,9 @@
                     <DropdownMenu.Item
                       variant="destructive"
                       disabled={remove.pending || lastOwner}
-                      title={lastOwner ? "A project must have at least one collaborator" : undefined}
+                      title={lastOwner
+                        ? "A project must have at least one collaborator"
+                        : undefined}
                       onSelect={() => onRemove(owner)}
                     >
                       Remove

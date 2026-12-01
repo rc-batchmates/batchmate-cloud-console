@@ -102,7 +102,7 @@
           {#each app.resources as resource (resource.resource_id)}
             <Table.Row>
               <Table.Cell>{resource.name}</Table.Cell>
-              <Table.Cell><code>{resource.uri}</code></Table.Cell>
+              <Table.Cell><code class="font-mono">{resource.uri}</code></Table.Cell>
               <Table.Cell>
                 <DropdownMenu.Root>
                   <DropdownMenu.Trigger>

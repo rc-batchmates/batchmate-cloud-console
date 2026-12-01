@@ -116,7 +116,13 @@
   // Typing a character on the closed picker opens it with that character as the search, so the
   // keyboard flow works without clicking first.
   function onAppPickerKeydown(event: KeyboardEvent) {
-    if (event.key.length !== 1 || event.key === " " || event.ctrlKey || event.metaKey || event.altKey) {
+    if (
+      event.key.length !== 1 ||
+      event.key === " " ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey
+    ) {
       return;
     }
     event.preventDefault();
@@ -214,7 +220,8 @@
           {#each groups as group (group.key)}
             <Table.Row>
               <Table.Cell>
-                {group.app.name} <code class="text-muted-foreground">{group.app.slug}</code>
+                {group.app.name}
+                <code class="font-mono text-muted-foreground">{group.app.slug}</code>
               </Table.Cell>
               <Table.Cell title={group.resource.uri}>{group.resource.name}</Table.Cell>
               <Table.Cell>
@@ -313,7 +320,7 @@
                       data-checked={a.app_id === grantAppId}
                       onSelect={() => pickApp(a.app_id)}
                     >
-                      {a.name} <code class="text-muted-foreground">{a.slug}</code>
+                      {a.name} <code class="font-mono text-muted-foreground">{a.slug}</code>
                     </Command.Item>
                   {/each}
                 </Command.Group>

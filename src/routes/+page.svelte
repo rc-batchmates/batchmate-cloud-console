@@ -22,7 +22,7 @@
 />
 
 <main
-  class="relative flex min-h-dvh items-center justify-center bg-[#0a0f1d] font-sans max-[32rem]:bg-slate-800"
+  class="relative flex min-h-dvh items-center justify-center bg-[#0a0f1c] font-sans max-[32rem]:bg-[#111827]"
 >
   <div
     aria-hidden="true"
@@ -46,11 +46,15 @@
     {/each}
   </div>
   <div
-    class="relative flex w-full max-w-md flex-col gap-12 rounded-[1.5rem] min-[32rem]:bg-slate-800 px-10 py-12 max-[32rem]:px-6"
+    class="relative flex w-full max-w-md flex-col gap-12 rounded-xl px-10 py-12 min-[32rem]:border min-[32rem]:border-[#243042] min-[32rem]:bg-[#111827] max-[32rem]:px-6"
   >
-    <img src={logo} alt="" class="w-full rounded-[1rem] [image-rendering:pixelated]" />
+    <img
+      src={logo}
+      alt=""
+      class="w-full rounded-lg ring-1 ring-white/10 [image-rendering:pixelated]"
+    />
     <div class="flex flex-col gap-6">
-      <h1 class="text-center text-2xl font-semibold tracking-tight text-balance text-slate-50">
+      <h1 class="text-center text-2xl font-semibold tracking-tight text-balance text-[#f1f5f9]">
         Welcome to Batchmate Cloud
       </h1>
       <form
@@ -67,7 +71,7 @@
           type="submit"
           aria-disabled={submitting}
           aria-busy={submitting}
-          class="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-cyan-400 px-4 py-3 text-center text-base font-bold text-[#0a0f1d] transition duration-100 focus-visible:ring-3 focus-visible:ring-cyan-400/50 active:scale-95 aria-disabled:cursor-wait aria-disabled:opacity-60 aria-disabled:active:scale-100"
+          class="flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md border border-transparent bg-[#22d3ee] px-2.5 text-center text-base font-semibold text-[#0a0f1c] transition-all outline-none hover:bg-[#22d3ee]/80 focus-visible:border-[#22d3ee] focus-visible:ring-3 focus-visible:ring-[#22d3ee]/50 active:translate-y-px aria-disabled:cursor-wait aria-disabled:opacity-60 aria-disabled:hover:bg-[#22d3ee] aria-disabled:active:translate-y-0"
         >
           <span class="relative">
             {#if submitting}
@@ -83,16 +87,3 @@
     </div>
   </div>
 </main>
-
-<style>
-  /*
-     * IBM Plex Mono 2.5.0 (github.com/IBM/plex) subset to Basic Latin
-     * (U+0020–007E) plus Box Drawing and Block Elements (U+2500–259F)
-     * License: static/licenses/batchmate-ascii-OFL.txt
-     */
-  @font-face {
-    font-family: "Batchmate ASCII";
-    src: url("../lib/assets/batchmate-ascii.woff2") format("woff2");
-    font-display: swap;
-  }
-</style>

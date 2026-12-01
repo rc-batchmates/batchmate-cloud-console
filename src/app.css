@@ -5,54 +5,79 @@
 
 @custom-variant dark (@media (prefers-color-scheme: dark));
 
+/*
+ * IBM Plex Mono 2.5.0 (github.com/IBM/plex) subset to Basic Latin
+ * (U+0020–007E) plus Box Drawing and Block Elements (U+2500–259F)
+ * License: static/licenses/batchmate-ascii-OFL.txt
+ */
+@font-face {
+  font-family: "Batchmate ASCII";
+  src: url("./lib/assets/batchmate-ascii.woff2") format("woff2");
+  font-display: swap;
+}
+
+/* "Cloud Console": cool neutral canvas, navy chrome, cyan only as signal. */
 :root {
   color-scheme: light dark;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --radius: 0.375rem;
+  --background: oklch(0.972 0.003 247.9); /* #f4f6f8 */
+  --foreground: oklch(0.208 0.04 265.8); /* #0f172a */
+  --card: oklch(1 0 0); /* #ffffff */
+  --card-foreground: oklch(0.208 0.04 265.8);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.208 0.04 265.8);
+  --primary: oklch(0.52 0.094 223.1); /* #0e7490 */
+  --primary-foreground: oklch(1 0 0); /* #ffffff */
+  --secondary: oklch(0.957 0.005 247.9); /* #eef1f4 */
+  --secondary-foreground: oklch(0.208 0.04 265.8);
+  --muted: oklch(0.957 0.005 247.9);
+  --muted-foreground: oklch(0.506 0.027 256.2); /* #5b6675 */
+  --accent: oklch(0.957 0.005 247.9);
+  --accent-foreground: oklch(0.208 0.04 265.8);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --success: oklch(0.527 0.137 150.1); /* #15803d */
+  --border: oklch(0.911 0.01 252.8); /* #dde2e8 */
+  --input: oklch(0.911 0.01 252.8);
+  --ring: oklch(0.797 0.134 211.5); /* #22d3ee */
+  --chrome: oklch(0.171 0.028 267.4); /* #0a0f1c */
+  --chrome-foreground: oklch(0.929 0.013 255.5); /* #e2e8f0 */
+  --brand: oklch(0.797 0.134 211.5); /* #22d3ee */
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
+    --background: oklch(0.171 0.028 267.4); /* #0a0f1c */
+    --foreground: oklch(0.968 0.007 247.9); /* #f1f5f9 */
+    --card: oklch(0.21 0.032 264.7); /* #111827 */
+    --card-foreground: oklch(0.968 0.007 247.9);
+    --popover: oklch(0.21 0.032 264.7);
+    --popover-foreground: oklch(0.968 0.007 247.9);
+    --primary: oklch(0.797 0.134 211.5); /* #22d3ee */
+    --primary-foreground: oklch(0.171 0.028 267.4); /* #0a0f1c */
+    --secondary: oklch(0.279 0.037 260); /* #1e293b */
+    --secondary-foreground: oklch(0.968 0.007 247.9);
+    --muted: oklch(0.279 0.037 260);
+    --muted-foreground: oklch(0.711 0.035 256.8); /* #94a3b8 */
+    --accent: oklch(0.279 0.037 260);
+    --accent-foreground: oklch(0.968 0.007 247.9);
     --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
+    --success: oklch(0.8 0.182 151.7); /* #4ade80 */
+    --border: oklch(0.307 0.037 258.3); /* #243042 */
+    --input: oklch(0.307 0.037 258.3);
+    --ring: oklch(0.797 0.134 211.5);
+    --chrome: oklch(0.146 0.023 264.8); /* #060a14 */
+    --chrome-foreground: oklch(0.929 0.013 255.5);
+    --brand: oklch(0.797 0.134 211.5);
   }
 }
 
 @theme inline {
   --font-sans: "Inter Variable", system-ui, sans-serif;
-  /*--radius-*: initial;*/
+  --font-mono: "Batchmate ASCII", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --radius-xl: calc(var(--radius) + 4px);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -68,9 +93,13 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-success: var(--success);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-chrome: var(--chrome);
+  --color-chrome-foreground: var(--chrome-foreground);
+  --color-brand: var(--brand);
 }
 
 @layer base {
@@ -83,6 +112,12 @@
   }
   html {
     @apply font-sans;
+  }
+  code,
+  kbd,
+  samp,
+  pre {
+    @apply font-mono;
   }
   /* Tailwind v4 resets buttons to cursor: default; restore the pointer. */
   button:not(:disabled),

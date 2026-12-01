@@ -1,5 +1,4 @@
 <script lang="ts">
-  import ArrowLeftIcon from "@lucide/svelte/icons/arrow-left";
   import { describeOwner } from "#lib/api.js";
   import { Badge } from "#lib/components/ui/badge/index.js";
   import { Button } from "#lib/components/ui/button/index.js";
@@ -16,7 +15,13 @@
 </svelte:head>
 
 <div class="space-y-2">
-  <Button variant="ghost" size="sm" href="/catalog"><ArrowLeftIcon /> App Catalog</Button>
+  <nav aria-label="Breadcrumb">
+    <ol class="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
+      <li><a href="/catalog" class="hover:text-foreground hover:underline">App Catalog</a></li>
+      <li aria-hidden="true">/</li>
+      <li aria-current="page" class="truncate text-foreground">{app.name}</li>
+    </ol>
+  </nav>
   <div class="flex items-center justify-between gap-4">
     <div class="flex items-center gap-3">
       <h1 class="text-2xl font-semibold">{app.name}</h1>
@@ -37,7 +42,7 @@
   <Card.Content>
     <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
       <dt class="text-muted-foreground">Slug</dt>
-      <dd><code>{app.slug}</code></dd>
+      <dd><code class="font-mono">{app.slug}</code></dd>
       <dt class="text-muted-foreground">Collaborators</dt>
       <dd>
         <ul>
@@ -69,7 +74,7 @@
           {#each app.resources as resource (resource.resource_id)}
             <Table.Row>
               <Table.Cell>{resource.name}</Table.Cell>
-              <Table.Cell><code>{resource.uri}</code></Table.Cell>
+              <Table.Cell><code class="font-mono">{resource.uri}</code></Table.Cell>
             </Table.Row>
           {/each}
         </Table.Body>

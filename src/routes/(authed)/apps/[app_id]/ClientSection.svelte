@@ -1,7 +1,5 @@
 <script lang="ts">
   import { invalidate } from "$app/navigation";
-  import CheckIcon from "@lucide/svelte/icons/check";
-  import CopyIcon from "@lucide/svelte/icons/copy";
   import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
   import PlusIcon from "@lucide/svelte/icons/plus";
   import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
@@ -18,6 +16,7 @@
   } from "#lib/api.js";
   import { action } from "#lib/action.svelte.js";
   import ConfirmDialog, { type ConfirmRequest } from "#lib/components/confirm-dialog.svelte";
+  import CopyButton from "#lib/components/copy-button.svelte";
   import ErrorAlert from "#lib/components/error-alert.svelte";
   import * as Alert from "#lib/components/ui/alert/index.js";
   import { Badge } from "#lib/components/ui/badge/index.js";
@@ -49,10 +48,6 @@
 
   let secretOpen = $state(false);
   let revealed = $state<ClientWithSecret | null>(null);
-  // Which revealed field was last copied to the clipboard.
-  let copied = $state<"client_id" | "client_secret" | null>(null);
-  // The client_id last copied from the table.
-  let copiedClientId = $state<string | null>(null);
 
   function startCreate() {
     name = "";
@@ -74,7 +69,6 @@
   function showSecret(client: ClientWithSecret) {
     if (client.client_secret) {
       revealed = client;
-      copied = null;
       secretOpen = true;
     }
   }
@@ -131,19 +125,6 @@
       },
     };
   }
-
-  async function copyClientId(clientId: string) {
-    await navigator.clipboard.writeText(clientId);
-    copiedClientId = clientId;
-  }
-
-  async function copyRevealed(field: "client_id" | "client_secret") {
-    const value = revealed?.[field];
-    if (value) {
-      await navigator.clipboard.writeText(value);
-      copied = field;
-    }
-  }
 </script>
 
 <Card.Root>
@@ -175,22 +156,15 @@
               <Table.Cell><Badge variant="secondary">{client.client_type}</Badge></Table.Cell>
               <Table.Cell>
                 <div class="flex items-center gap-1">
-                  <code>{client.client_id}</code>
-                  <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    aria-label="Copy client ID"
-                    onclick={() => copyClientId(client.client_id)}
-                  >
-                    {#if copiedClientId === client.client_id}<CheckIcon />{:else}<CopyIcon />{/if}
-                  </Button>
+                  <code class="font-mono">{client.client_id}</code>
+                  <CopyButton value={client.client_id} label="Copy client ID for {client.name}" />
                 </div>
               </Table.Cell>
               <Table.Cell>
                 {#if client.redirect_uris.length}
                   <ul>
                     {#each client.redirect_uris as uri, i (i)}
-                      <li><code>{uri}</code></li>
+                      <li><code class="font-mono">{uri}</code></li>
                     {/each}
                   </ul>
                 {:else}
@@ -293,8 +267,7 @@
       <ErrorAlert error={save.error} />
       <Dialog.Footer>
         <Button variant="outline" onclick={() => (open = false)}>Cancel</Button>
-        <Button type="submit" disabled={save.pending}>{editingId ? "Save" : "Create app"}</Button
-        >
+        <Button type="submit" disabled={save.pending}>{editingId ? "Save" : "Create app"}</Button>
       </Dialog.Footer>
     </form>
   </Dialog.Content>
@@ -309,29 +282,30 @@
       <div class="grid gap-2">
         <Label for="revealed-client-id">Client ID</Label>
         <div class="flex gap-2">
-          <Input id="revealed-client-id" readonly value={revealed.client_id} />
-          <Button
+          <Input id="revealed-client-id" class="font-mono" readonly value={revealed.client_id} />
+          <CopyButton
+            value={revealed.client_id}
+            label="Copy client ID"
             variant="outline"
             size="icon"
-            aria-label="Copy client ID"
-            onclick={() => copyRevealed("client_id")}
-          >
-            {#if copied === "client_id"}<CheckIcon />{:else}<CopyIcon />{/if}
-          </Button>
+          />
         </div>
       </div>
       <div class="grid gap-2">
         <Label for="revealed-client-secret">Client secret</Label>
         <div class="flex gap-2">
-          <Input id="revealed-client-secret" readonly value={revealed.client_secret} />
-          <Button
+          <Input
+            id="revealed-client-secret"
+            class="font-mono"
+            readonly
+            value={revealed.client_secret}
+          />
+          <CopyButton
+            value={revealed.client_secret ?? ""}
+            label="Copy secret"
             variant="outline"
             size="icon"
-            aria-label="Copy secret"
-            onclick={() => copyRevealed("client_secret")}
-          >
-            {#if copied === "client_secret"}<CheckIcon />{:else}<CopyIcon />{/if}
-          </Button>
+          />
         </div>
       </div>
       <Alert.Root variant="destructive" class="border-destructive/50 bg-destructive/10">

@@ -1,10 +1,10 @@
 <script lang="ts">
   import { goto, invalidate, replaceState } from "$app/navigation";
   import { page } from "$app/state";
-  import ArrowLeftIcon from "@lucide/svelte/icons/arrow-left";
   import { SLUG_PATTERN, deleteApp, describeUser, updateApp } from "#lib/api.js";
   import { action } from "#lib/action.svelte.js";
   import ConfirmDialog, { type ConfirmRequest } from "#lib/components/confirm-dialog.svelte";
+  import CopyButton from "#lib/components/copy-button.svelte";
   import ErrorAlert from "#lib/components/error-alert.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import * as Card from "#lib/components/ui/card/index.js";
@@ -48,7 +48,6 @@
     if (rect.left < list.left) tabList.scrollLeft += rect.left - list.left;
     else if (rect.right > list.right) tabList.scrollLeft += rect.right - list.right;
   });
-
 
   function onTabChange(value: string) {
     const url = new URL(page.url.href);
@@ -96,7 +95,13 @@
 </svelte:head>
 
 <div class="space-y-2">
-  <Button variant="ghost" size="sm" href="/apps"><ArrowLeftIcon /> All projects</Button>
+  <nav aria-label="Breadcrumb">
+    <ol class="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
+      <li><a href="/apps" class="hover:text-foreground hover:underline">My Projects</a></li>
+      <li aria-hidden="true">/</li>
+      <li aria-current="page" class="truncate text-foreground">{app.name}</li>
+    </ol>
+  </nav>
   <div class="flex items-center justify-between gap-4">
     <h1 class="text-2xl font-semibold">{app.name}</h1>
     <div class="flex gap-2">
@@ -115,9 +120,12 @@
   <Card.Content>
     <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
       <dt class="text-muted-foreground">Slug</dt>
-      <dd><code>{app.slug}</code></dd>
+      <dd><code class="font-mono">{app.slug}</code></dd>
       <dt class="text-muted-foreground">Project ID</dt>
-      <dd><code>{app.app_id}</code></dd>
+      <dd class="flex items-center gap-1">
+        <code class="font-mono">{app.app_id}</code>
+        <CopyButton value={app.app_id} label="Copy project ID" />
+      </dd>
       <dt class="text-muted-foreground">Collaborators</dt>
       <dd>
         <ul>
