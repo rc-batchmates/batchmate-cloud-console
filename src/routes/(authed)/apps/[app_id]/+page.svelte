@@ -33,14 +33,14 @@
   const save = action();
   const remove = action();
 
-  const TABS = ["apps", "authentication", "resources", "collaborators"];
+  const TABS = ["clients", "authentication", "resources", "collaborators"];
   // Underline tabs on a full-width rule, with the active underline over the rule. The rule is an
   // inset shadow rather than a border so the underline isn't clipped when the row scrolls on mobile.
   const tabTrigger =
     "h-auto flex-none whitespace-nowrap rounded-none px-2 py-2 sm:px-3 group-data-horizontal/tabs:after:bottom-0";
   let tabList = $state<HTMLElement | null>(null);
   const initialTab = page.url.searchParams.get("tab") ?? "";
-  let tab = $state(TABS.includes(initialTab) ? initialTab : "apps");
+  let tab = $state(TABS.includes(initialTab) ? initialTab : "clients");
 
   // On narrow screens the tab row scrolls sideways; keep the active tab in view (including ?tab= links).
   $effect(() => {
@@ -78,7 +78,7 @@
   function onDelete() {
     confirming = {
       title: `Delete project "${app.name}"?`,
-      description: "This also deletes its apps and resources.",
+      description: "This also deletes its apps and APIs.",
       action: "Delete project",
       confirmText: app.slug,
       onconfirm: async () => {
@@ -170,12 +170,12 @@
     variant="line"
     class="h-auto w-full justify-start overflow-x-auto overflow-y-hidden p-0 shadow-[inset_0_-1px_0_var(--border)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
   >
-    <Tabs.Trigger value="apps" class={tabTrigger}>Apps</Tabs.Trigger>
+    <Tabs.Trigger value="clients" class={tabTrigger}>Apps</Tabs.Trigger>
     <Tabs.Trigger value="authentication" class={tabTrigger}>Sign in with Recurse</Tabs.Trigger>
-    <Tabs.Trigger value="resources" class={tabTrigger}>Resources</Tabs.Trigger>
+    <Tabs.Trigger value="resources" class={tabTrigger}>APIs</Tabs.Trigger>
     <Tabs.Trigger value="collaborators" class={tabTrigger}>Collaborators</Tabs.Trigger>
   </Tabs.List>
-  <Tabs.Content value="apps" class="space-y-6 pt-4">
+  <Tabs.Content value="clients" class="space-y-6 pt-4">
     <ClientSection {app} />
   </Tabs.Content>
   <Tabs.Content value="authentication" class="space-y-6 pt-4">

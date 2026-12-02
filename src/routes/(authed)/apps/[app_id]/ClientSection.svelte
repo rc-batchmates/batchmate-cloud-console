@@ -137,7 +137,7 @@
     <Card.Title>Apps</Card.Title>
     <Card.Action>
       <Button variant="outline" size="sm" onclick={startCreate}>
-        <PlusIcon data-icon="inline-start" />New app
+        <PlusIcon data-icon="inline-start" />Add app
       </Button>
     </Card.Action>
   </Card.Header>
@@ -225,7 +225,7 @@
   <Dialog.Content>
     <form class="grid gap-4" {onsubmit}>
       <Dialog.Header>
-        <Dialog.Title>{editingId ? "Edit app" : "New app"}</Dialog.Title>
+        <Dialog.Title>{editingId ? "Edit app" : "Add app"}</Dialog.Title>
       </Dialog.Header>
       <div class="grid gap-2">
         <Label for="client-name">Name</Label>
@@ -279,7 +279,7 @@
       <ErrorAlert error={save.error} />
       <Dialog.Footer>
         <Button variant="outline" onclick={() => (open = false)}>Cancel</Button>
-        <Button type="submit" disabled={save.pending}>{editingId ? "Save" : "Create app"}</Button>
+        <Button type="submit" disabled={save.pending}>{editingId ? "Save" : "Add app"}</Button>
       </Dialog.Footer>
     </form>
   </Dialog.Content>

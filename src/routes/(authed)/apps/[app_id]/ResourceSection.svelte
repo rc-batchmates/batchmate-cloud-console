@@ -67,7 +67,7 @@
 
   function onDelete(resource: Resource) {
     confirming = {
-      title: `Delete resource "${resource.name}"?`,
+      title: `Delete API "${resource.name}"?`,
       description: "This cannot be undone.",
       action: "Delete",
       confirmText: slugify(resource.name) || "delete",
@@ -86,23 +86,23 @@
 
 <Card.Root>
   <Card.Header>
-    <Card.Title>Resources</Card.Title>
+    <Card.Title>APIs</Card.Title>
     <Card.Action>
       <Button variant="outline" size="sm" onclick={startCreate}>
-        <PlusIcon data-icon="inline-start" />New resource
+        <PlusIcon data-icon="inline-start" />Add API
       </Button>
     </Card.Action>
   </Card.Header>
   <Card.Content class="space-y-4">
     <ErrorAlert error={remove.error} />
     {#if app.resources.length === 0}
-      <p class="text-sm text-muted-foreground">No resources.</p>
+      <p class="text-sm text-muted-foreground">No APIs.</p>
     {:else}
       <Table.Root>
         <Table.Header>
           <Table.Row>
             <Table.Head>Name</Table.Head>
-            <Table.Head>Resource URI</Table.Head>
+            <Table.Head>API URI</Table.Head>
             <Table.Head class="w-0"><span class="sr-only">Actions</span></Table.Head>
           </Table.Row>
         </Table.Header>
@@ -165,7 +165,7 @@
   <Dialog.Content>
     <form class="grid gap-4" {onsubmit}>
       <Dialog.Header>
-        <Dialog.Title>{editingId ? "Edit resource" : "New resource"}</Dialog.Title>
+        <Dialog.Title>{editingId ? "Edit API" : "Add API"}</Dialog.Title>
       </Dialog.Header>
       <div class="grid gap-2">
         <Label for="resource-name">Name</Label>
@@ -179,7 +179,7 @@
       <Dialog.Footer>
         <Button variant="outline" onclick={() => (open = false)}>Cancel</Button>
         <Button type="submit" disabled={save.pending}
-          >{editingId ? "Save" : "Create resource"}</Button
+          >{editingId ? "Save" : "Add API"}</Button
         >
       </Dialog.Footer>
     </form>

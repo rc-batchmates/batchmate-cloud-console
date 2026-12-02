@@ -20,13 +20,13 @@
 </script>
 
 <svelte:head>
-  <title>App Catalog · Console</title>
+  <title>Project Catalog · Console</title>
 </svelte:head>
 
 <div class="flex flex-wrap items-center justify-between gap-4">
   <div>
-    <h1 class="text-2xl font-semibold">App Catalog</h1>
-    <p class="text-sm text-muted-foreground">Browse projects and the resources they provide.</p>
+    <h1 class="text-2xl font-semibold">Project Catalog</h1>
+    <p class="text-sm text-muted-foreground">Browse projects and the APIs they provide.</p>
   </div>
   <Input class="w-full sm:w-64" type="search" placeholder="Search projects" bind:value={query} />
 </div>
@@ -52,11 +52,11 @@
         </Card.Header>
         <Card.Content class="flex-1 text-sm">
           {#if app.resources.length === 0}
-            <p class="text-muted-foreground">No resources</p>
+            <p class="text-muted-foreground">No APIs</p>
           {:else}
             <p class="text-muted-foreground">
               {app.resources.length}
-              {app.resources.length === 1 ? "resource" : "resources"}
+              {app.resources.length === 1 ? "API" : "APIs"}
             </p>
             <ul class="mt-1 space-y-0.5">
               {#each app.resources.slice(0, PREVIEW_COUNT) as resource (resource.resource_id)}

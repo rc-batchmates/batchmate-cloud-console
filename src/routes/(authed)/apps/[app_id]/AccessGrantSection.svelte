@@ -173,7 +173,7 @@
   function onRevoke(group: GrantGroup) {
     confirming = {
       title: `Revoke ${group.app.name}'s access to "${group.resource.name}"?`,
-      description: `This removes all ${group.grants.length} access type(s) granted to ${group.app.name} for this resource.`,
+      description: `This removes all ${group.grants.length} access type(s) granted to ${group.app.name} for this API.`,
       action: "Revoke",
       onconfirm: async () => {
         await remove.run(async () => {
@@ -191,7 +191,7 @@
 <Card.Root>
   <Card.Header>
     <Card.Title>Access grants</Card.Title>
-    <Card.Description>Projects allowed to access this project's resources.</Card.Description>
+    <Card.Description>Projects allowed to access this project's APIs.</Card.Description>
     <Card.Action>
       <Button
         variant="outline"
@@ -206,7 +206,7 @@
   <Card.Content class="space-y-4">
     <ErrorAlert error={remove.error} />
     {#if app.resources.length === 0}
-      <p class="text-sm text-muted-foreground">Add a resource before granting access to it.</p>
+      <p class="text-sm text-muted-foreground">Add an API before granting access to it.</p>
     {:else if groups.length === 0}
       <p class="text-sm text-muted-foreground">No projects have been granted access.</p>
     {:else}
@@ -214,7 +214,7 @@
         <Table.Header>
           <Table.Row>
             <Table.Head>Project</Table.Head>
-            <Table.Head>Resource</Table.Head>
+            <Table.Head>API</Table.Head>
             <Table.Head>Access types</Table.Head>
             <Table.Head class="w-0"><span class="sr-only">Actions</span></Table.Head>
           </Table.Row>
@@ -286,7 +286,7 @@
       <Dialog.Header>
         <Dialog.Title>{editing ? "Edit access" : "Grant access"}</Dialog.Title>
         <Dialog.Description>
-          Choose which kinds of access a project has to one of {app.name}'s resources.
+          Choose which kinds of access a project has to one of {app.name}'s APIs.
         </Dialog.Description>
       </Dialog.Header>
       <div class="grid gap-2">
@@ -338,7 +338,7 @@
         </Popover.Root>
       </div>
       <div class="grid gap-2">
-        <Label for="grant-resource">Resource</Label>
+        <Label for="grant-resource">API</Label>
         <Select.Root
           type="single"
           value={resourceId}
@@ -347,7 +347,7 @@
           required
         >
           <Select.Trigger id="grant-resource" class="w-full">
-            {selectedResource?.name ?? "Select a resource"}
+            {selectedResource?.name ?? "Select an API"}
           </Select.Trigger>
           <Select.Content>
             {#each app.resources as resource (resource.resource_id)}

@@ -12,13 +12,13 @@
 </script>
 
 <svelte:head>
-  <title>{app.name} · App Catalog · Console</title>
+  <title>{app.name} · Project Catalog · Console</title>
 </svelte:head>
 
 <div class="space-y-2">
   <nav aria-label="Breadcrumb">
     <ol class="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
-      <li><a href="/catalog" class="hover:text-foreground hover:underline">App Catalog</a></li>
+      <li><a href="/catalog" class="hover:text-foreground hover:underline">Project Catalog</a></li>
       <li aria-hidden="true">/</li>
       <li aria-current="page" class="truncate text-foreground">{app.name}</li>
     </ol>
@@ -58,17 +58,17 @@
 
 <Card.Root>
   <Card.Header>
-    <Card.Title>Resources</Card.Title>
+    <Card.Title>APIs</Card.Title>
   </Card.Header>
   <Card.Content>
     {#if app.resources.length === 0}
-      <p class="text-sm text-muted-foreground">This project has no resources.</p>
+      <p class="text-sm text-muted-foreground">This project has no APIs.</p>
     {:else}
       <Table.Root>
         <Table.Header>
           <Table.Row>
             <Table.Head>Name</Table.Head>
-            <Table.Head>Resource URI</Table.Head>
+            <Table.Head>API URI</Table.Head>
           </Table.Row>
         </Table.Header>
         <Table.Body>

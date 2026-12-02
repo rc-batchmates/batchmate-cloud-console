@@ -184,7 +184,7 @@
       <Dialog.Footer>
         <Button variant="outline" onclick={() => (open = false)}>Cancel</Button>
         <Button type="submit" disabled={save.pending || !clientId.trim() || !clientSecret.trim()}>
-          {configured ? "Save credentials" : "Connect Recurse"}
+          {configured ? "Save credentials" : "Link Recurse Sign-in"}
         </Button>
       </Dialog.Footer>
     </form>

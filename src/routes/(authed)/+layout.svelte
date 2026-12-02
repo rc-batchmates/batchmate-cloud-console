@@ -12,7 +12,7 @@
   let links = $derived([
     { href: "/dashboard", label: "Dashboard", count: 0 },
     { href: "/apps", label: "My Projects", count: 0 },
-    { href: "/catalog", label: "App Catalog", count: 0 },
+    { href: "/catalog", label: "Project Catalog", count: 0 },
     { href: "/inbox", label: "Inbox", count: data.inboxCount },
   ]);
 

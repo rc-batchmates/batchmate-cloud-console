@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { goto } from "$app/navigation";
+  import { onMount } from "svelte";
+  import { goto, replaceState } from "$app/navigation";
+  import { page } from "$app/state";
   import CheckIcon from "@lucide/svelte/icons/check";
   import PlusIcon from "@lucide/svelte/icons/plus";
   import { SLUG_PATTERN, createApp } from "#lib/api.js";
@@ -27,6 +29,15 @@
     open = true;
   }
 
+  // `/apps?new` (e.g. from the dashboard) opens the create dialog straight away.
+  onMount(() => {
+    if (!page.url.searchParams.has("new")) return;
+    startCreate();
+    const url = new URL(page.url.href);
+    url.searchParams.delete("new");
+    replaceState(url, page.state);
+  });
+
   async function onsubmit(event: SubmitEvent) {
     event.preventDefault();
     const app = await create.run(() => createApp({ name, slug }));
@@ -43,7 +54,7 @@
 
 <div class="flex items-center justify-between gap-4">
   <h1 class="text-2xl font-semibold">My Projects</h1>
-  <Button onclick={startCreate}><PlusIcon data-icon="inline-start" />New project</Button>
+  <Button onclick={startCreate}><PlusIcon data-icon="inline-start" />Create project</Button>
 </div>
 
 <Card.Root>
@@ -57,7 +68,7 @@
             <Table.Head>Project</Table.Head>
             <Table.Head class="text-center">Apps</Table.Head>
             <Table.Head class="text-center">Sign in with Recurse</Table.Head>
-            <Table.Head class="text-center">Resources</Table.Head>
+            <Table.Head class="text-center">APIs</Table.Head>
             <Table.Head class="text-center">Collaborators</Table.Head>
           </Table.Row>
         </Table.Header>
@@ -90,7 +101,7 @@
   <Dialog.Content>
     <form class="grid gap-4" {onsubmit}>
       <Dialog.Header>
-        <Dialog.Title>New project</Dialog.Title>
+        <Dialog.Title>Create project</Dialog.Title>
       </Dialog.Header>
       <div class="grid gap-2">
         <Label for="app-name">Name</Label>
