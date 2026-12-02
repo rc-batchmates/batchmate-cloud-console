@@ -38,6 +38,7 @@ export interface Resource {
   resource_id: string;
   name: string;
   uri: string;
+  access_policies: ResourcePolicy[];
   created_at: string;
   updated_at: string;
 }
@@ -242,12 +243,85 @@ export function deleteResource(appId: string, resourceId: string): Promise<void>
 
 export type AccessType = "authenticated" | "autonomous" | "delegated" | "public";
 
-export const ACCESS_TYPES: { value: AccessType; label: string }[] = [
-  { value: "authenticated", label: "Authenticated" },
-  { value: "autonomous", label: "Autonomous" },
-  { value: "delegated", label: "Delegated" },
-  { value: "public", label: "Public" },
+export const ACCESS_TYPES: { value: AccessType; label: string; description: string }[] = [
+  {
+    value: "authenticated",
+    label: "Confidential clients",
+    description: "A signed-in user, through an app with a backend server",
+  },
+  {
+    value: "public",
+    label: "Public clients",
+    description: "A signed-in user, through a browser, mobile, or command-line app",
+  },
+  {
+    value: "delegated",
+    label: "Delegated",
+    description: "Another API calling on a signed-in user's behalf",
+  },
+  {
+    value: "autonomous",
+    label: "Autonomous",
+    description: "An app acting on its own, with no signed-in user",
+  },
 ];
+
+export type ApprovalPolicy = "auto_approve" | "require_approval";
+
+/** `label` is the short form for selects and summaries; `option` heads the preset radio card. */
+export const APPROVAL_POLICIES: {
+  value: ApprovalPolicy;
+  label: string;
+  option: string;
+  description: string;
+}[] = [
+  {
+    value: "require_approval",
+    label: "Require review",
+    option: "Review each request",
+    description: "Projects ask for access, and you approve or deny each request.",
+  },
+  {
+    value: "auto_approve",
+    label: "Auto-grant",
+    option: "Grant automatically",
+    description: "Projects are granted access with no review.",
+  },
+];
+
+/** Mirrors `ResourcePolicyView` in `console_app/app_schema.py`. */
+export interface ResourcePolicy {
+  policy_id: string;
+  resource_id: string;
+  access_type: AccessType;
+  approval: ApprovalPolicy;
+  created_at: string;
+  updated_at: string;
+}
+
+export function createResourcePolicy(body: {
+  resource_id: string;
+  access_type: AccessType;
+  approval: ApprovalPolicy;
+}): Promise<ResourcePolicy> {
+  return request(fetch, "POST", "/api/policy/resource-policies", body);
+}
+
+export function updateResourcePolicy(
+  policyId: string,
+  body: { approval: ApprovalPolicy },
+): Promise<ResourcePolicy> {
+  return request(
+    fetch,
+    "PATCH",
+    `/api/policy/resource-policies/${encodeURIComponent(policyId)}`,
+    body,
+  );
+}
+
+export function deleteResourcePolicy(policyId: string): Promise<void> {
+  return request(fetch, "DELETE", `/api/policy/resource-policies/${encodeURIComponent(policyId)}`);
+}
 
 export interface AccessResource {
   resource_id: string;

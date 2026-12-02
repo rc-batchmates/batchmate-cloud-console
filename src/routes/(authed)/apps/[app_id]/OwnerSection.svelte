@@ -18,9 +18,7 @@
     type User,
   } from "#lib/api.js";
   import { action } from "#lib/action.svelte.js";
-  import ConfirmDialog, {
-    type ConfirmRequest,
-  } from "#lib/components/confirm-dialog.svelte";
+  import ConfirmDialog, { type ConfirmRequest } from "#lib/components/confirm-dialog.svelte";
   import ErrorAlert from "#lib/components/error-alert.svelte";
   import { Badge } from "#lib/components/ui/badge/index.js";
   import { Button } from "#lib/components/ui/button/index.js";
@@ -36,8 +34,7 @@
     app,
     invites,
     currentUserId,
-  }: { app: AppListItem; invites: OwnerInvite[]; currentUserId: string } =
-    $props();
+  }: { app: AppListItem; invites: OwnerInvite[]; currentUserId: string } = $props();
 
   let confirming = $state<ConfirmRequest | null>(null);
   const remove = action();
@@ -80,9 +77,7 @@
       description: "They will no longer be able to accept it.",
       action: "Cancel invite",
       onconfirm: async () => {
-        const cancelled = await cancel.run(() =>
-          cancelOwnerInvite(pending.invite_id),
-        );
+        const cancelled = await cancel.run(() => cancelOwnerInvite(pending.invite_id));
         if (cancelled) {
           await invalidate("app:apps");
         }
@@ -247,9 +242,7 @@
                         Remove Collaborator
                       </DropdownMenu.Item>
                       {#if lastOwner}
-                        <p
-                          class="max-w-56 px-2 pb-1.5 text-xs text-muted-foreground"
-                        >
+                        <p class="max-w-56 px-2 pb-1.5 text-xs text-muted-foreground">
                           A project must have at least one collaborator.
                         </p>
                       {/if}
@@ -297,9 +290,7 @@
                     <Button
                       variant="ghost-destructive"
                       size="icon-sm"
-                      aria-label="Cancel invite for {describeOwner(
-                        pending.invitee,
-                      )}"
+                      aria-label="Cancel invite for {describeOwner(pending.invitee)}"
                       title="Cancel invite"
                       disabled={cancel.pending}
                       onclick={() => onCancel(pending)}
@@ -346,10 +337,7 @@
                 onkeydown={(event: KeyboardEvent) => {
                   onPickerKeydown(event);
                   if (!event.defaultPrevented) {
-                    (
-                      props.onkeydown as
-                        ((e: KeyboardEvent) => void) | undefined
-                    )?.(event);
+                    (props.onkeydown as ((e: KeyboardEvent) => void) | undefined)?.(event);
                   }
                 }}
               >
@@ -360,10 +348,7 @@
               </Button>
             {/snippet}
           </Popover.Trigger>
-          <Popover.Content
-            class="w-(--bits-popover-anchor-width) p-0"
-            align="start"
-          >
+          <Popover.Content class="w-(--bits-popover-anchor-width) p-0" align="start">
             <Command.Root shouldFilter={false}>
               <Command.Input
                 placeholder="Search by name…"
@@ -374,9 +359,7 @@
                 {#if !query.trim()}
                   <Command.Empty>Type a name to search.</Command.Empty>
                 {:else if searching}
-                  <Command.Loading class="py-6 text-center text-sm">
-                    Searching…
-                  </Command.Loading>
+                  <Command.Loading class="py-6 text-center text-sm">Searching…</Command.Loading>
                 {:else}
                   <Command.Empty>No people found.</Command.Empty>
                 {/if}
@@ -406,9 +389,7 @@
       <ErrorAlert error={invite.error} />
       <Dialog.Footer>
         <Button variant="outline" onclick={() => (open = false)}>Cancel</Button>
-        <Button type="submit" disabled={invite.pending || !selected}>
-          Send invite
-        </Button>
+        <Button type="submit" disabled={invite.pending || !selected}>Send invite</Button>
       </Dialog.Footer>
     </form>
   </Dialog.Content>

@@ -76,8 +76,10 @@
           {#each data.apps as app (app.app_id)}
             <Table.Row class="relative cursor-pointer">
               <Table.Cell>
-                <a class="font-medium after:absolute after:inset-0" href="/apps/{app.app_id}">{app.name}</a>
-                <span class="text-muted-foreground">(<code class="font-mono">{app.slug}</code>)</span>
+                <a class="block font-medium after:absolute after:inset-0" href="/apps/{app.app_id}"
+                  >{app.name}</a
+                >
+                <code class="block font-mono text-xs text-muted-foreground">{app.slug}</code>
               </Table.Cell>
               <Table.Cell class="text-center">{app.clients.length}</Table.Cell>
               <Table.Cell class="text-center">

@@ -18,9 +18,7 @@
   let apps = $derived(data.apps);
 
   // Show the setup checklist until it's complete, then recent projects instead.
-  let setupDone = $derived(
-    apps !== null && firstSteps(apps).every((s) => s.done),
-  );
+  let setupDone = $derived(apps !== null && firstSteps(apps).every((s) => s.done));
 
   let projectStat = $derived.by(() => {
     if (!apps) return null;
@@ -30,9 +28,7 @@
   });
 
   let catalogStat = $derived(
-    data.catalog
-      ? `${plural(data.catalog.length, "project")} in the catalog`
-      : null,
+    data.catalog ? `${plural(data.catalog.length, "project")} in the catalog` : null,
   );
 
   let newestCatalogApp = $derived(
@@ -76,16 +72,12 @@
 <div class="grid gap-4 md:grid-cols-2">
   <Card.Root class="gap-4">
     <Card.Header class="gap-3">
-      <span
-        class="grid size-10 place-items-center rounded-md bg-primary/10 text-primary"
-      >
+      <span class="grid size-10 place-items-center rounded-md bg-primary/10 text-primary">
         <FolderKanbanIcon class="size-5" />
       </span>
       <Card.Title class="text-lg">My Projects</Card.Title>
     </Card.Header>
-    <Card.Content
-      class="flex flex-1 flex-col gap-3 text-sm text-muted-foreground"
-    >
+    <Card.Content class="flex flex-1 flex-col gap-3 text-sm text-muted-foreground">
       <p>Build apps and APIs for other Recursers.</p>
       {#if projectStat}
         <p class="mt-auto border-t pt-3 font-mono text-xs tabular-nums">
@@ -97,10 +89,7 @@
       <Button href="/apps?new">
         <PlusIcon data-icon="inline-start" />Create project
       </Button>
-      <a
-        href="/apps"
-        class="text-sm font-medium text-primary underline-offset-4 hover:underline"
-      >
+      <a href="/apps" class="text-sm font-medium text-primary underline-offset-4 hover:underline">
         {apps && apps.length > 0 ? "View your projects" : "Go to My Projects"}
       </a>
     </Card.Footer>
@@ -108,20 +97,13 @@
 
   <Card.Root class="gap-4">
     <Card.Header class="gap-3">
-      <span
-        class="grid size-10 place-items-center rounded-md bg-primary/10 text-primary"
-      >
+      <span class="grid size-10 place-items-center rounded-md bg-primary/10 text-primary">
         <LibraryBigIcon class="size-5" />
       </span>
       <Card.Title class="text-lg">Project Catalog</Card.Title>
     </Card.Header>
-    <Card.Content
-      class="flex flex-1 flex-col gap-3 text-sm text-muted-foreground"
-    >
-      <p>
-        Browse projects built by other Recursers, and find APIs to use for your
-        own projects.
-      </p>
+    <Card.Content class="flex flex-1 flex-col gap-3 text-sm text-muted-foreground">
+      <p>Browse projects built by other Recursers, and find APIs to use for your own projects.</p>
       {#if catalogStat}
         <p class="mt-auto border-t pt-3 font-mono text-xs tabular-nums">
           {catalogStat}

@@ -2,6 +2,7 @@
   import { invalidate } from "$app/navigation";
   import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
   import PencilIcon from "@lucide/svelte/icons/pencil";
+  import ShieldCheckIcon from "@lucide/svelte/icons/shield-check";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
   import PlusIcon from "@lucide/svelte/icons/plus";
   import {
@@ -23,8 +24,12 @@
   import { Label } from "#lib/components/ui/label/index.js";
   import * as Table from "#lib/components/ui/table/index.js";
   import { slugify } from "#lib/utils.js";
+  import AccessRuleDialog from "./AccessRuleDialog.svelte";
+  import AccessRuleSummary from "./AccessRuleSummary.svelte";
 
   let { app }: { app: AppListItem } = $props();
+
+  let accessRules = $state<AccessRuleDialog | null>(null);
 
   let open = $state(false);
   // The resource_id being edited, or null when creating a new resource.
@@ -101,31 +106,47 @@
       <Table.Root>
         <Table.Header>
           <Table.Row>
-            <Table.Head>Name</Table.Head>
-            <Table.Head>API URI</Table.Head>
-            <Table.Head class="w-0"><span class="sr-only">Actions</span></Table.Head>
+            <Table.Head>API</Table.Head>
+            <Table.Head>Access policy</Table.Head>
+            <Table.Head class="w-0">
+              <span class="sr-only">Actions</span>
+            </Table.Head>
           </Table.Row>
         </Table.Header>
         <Table.Body>
           {#each app.resources as resource (resource.resource_id)}
             <Table.Row>
-              <Table.Cell>{resource.name}</Table.Cell>
               <Table.Cell>
+                <div>{resource.name}</div>
                 <div class="flex items-center gap-1">
-                  <code class="font-mono">{resource.uri}</code>
+                  <code class="font-mono text-xs text-muted-foreground">
+                    {resource.uri}
+                  </code>
                   <CopyButton value={resource.uri} label="Copy URI for {resource.name}" />
                 </div>
+              </Table.Cell>
+              <Table.Cell>
+                <AccessRuleSummary {resource} />
               </Table.Cell>
               <Table.Cell>
                 <div class="flex items-center justify-end gap-1">
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    aria-label="Edit {resource.name}"
-                    title="Edit"
+                    aria-label="Edit API {resource.name}"
+                    title="Edit API"
                     onclick={() => startEdit(resource)}
                   >
                     <PencilIcon />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Edit access policy for {resource.name}"
+                    title="Edit access policy"
+                    onclick={() => accessRules?.edit(resource)}
+                  >
+                    <ShieldCheckIcon />
                   </Button>
                   <DropdownMenu.Root>
                     <DropdownMenu.Trigger>
@@ -178,12 +199,14 @@
       <ErrorAlert error={save.error} />
       <Dialog.Footer>
         <Button variant="outline" onclick={() => (open = false)}>Cancel</Button>
-        <Button type="submit" disabled={save.pending}
-          >{editingId ? "Save" : "Add API"}</Button
-        >
+        <Button type="submit" disabled={save.pending}>
+          {editingId ? "Save" : "Add API"}
+        </Button>
       </Dialog.Footer>
     </form>
   </Dialog.Content>
 </Dialog.Root>
+
+<AccessRuleDialog bind:this={accessRules} />
 
 <ConfirmDialog bind:request={confirming} />

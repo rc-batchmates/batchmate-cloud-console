@@ -23,7 +23,9 @@
         : "Finish setting up so people can sign in to what you've built."}
     </Card.Description>
     <Card.Action>
-      <span class="text-sm text-muted-foreground tabular-nums">{doneCount} of {steps.length} done</span>
+      <span class="text-sm text-muted-foreground tabular-nums"
+        >{doneCount} of {steps.length} done</span
+      >
     </Card.Action>
     <div
       class="col-span-full mt-2 h-1.5 overflow-hidden rounded-full bg-muted"

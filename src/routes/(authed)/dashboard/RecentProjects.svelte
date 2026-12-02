@@ -6,9 +6,7 @@
   let { apps, limit = 3 }: { apps: AppListItem[]; limit?: number } = $props();
 
   let recent = $derived(
-    apps
-      .toSorted((a, b) => b.updated_at.localeCompare(a.updated_at))
-      .slice(0, limit),
+    apps.toSorted((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, limit),
   );
 </script>
 
@@ -30,15 +28,9 @@
             </span>
           </span>
           <span class="hidden text-xs text-muted-foreground sm:inline">
-            {plural(app.clients.length, "app")} · {plural(
-              app.resources.length,
-              "API",
-            )}
+            {plural(app.clients.length, "app")} · {plural(app.resources.length, "API")}
           </span>
-          <ChevronRightIcon
-            class="size-4 shrink-0 text-muted-foreground"
-            aria-hidden="true"
-          />
+          <ChevronRightIcon class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         </a>
       </li>
     {/each}
