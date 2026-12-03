@@ -244,8 +244,8 @@
         <Dialog.Title>{editingId ? "Edit API" : "Add API"}</Dialog.Title>
       </Dialog.Header>
       <div class="grid gap-2">
-        <Label for="resource-name">Name</Label>
-        <Input id="resource-name" bind:value={name} required maxlength={200} disabled={locked} />
+        <Label for="resource-title">Name</Label>
+        <Input id="resource-title" bind:value={name} required maxlength={200} disabled={locked} />
       </div>
       <div class="grid gap-2">
         <Label for="resource-uri">URI</Label>

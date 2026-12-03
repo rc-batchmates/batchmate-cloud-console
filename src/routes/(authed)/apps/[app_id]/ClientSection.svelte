@@ -236,8 +236,8 @@
         <Dialog.Title>{editingId ? "Edit app" : "Add app"}</Dialog.Title>
       </Dialog.Header>
       <div class="grid gap-2">
-        <Label for="client-name">Name</Label>
-        <Input id="client-name" bind:value={name} required maxlength={200} />
+        <Label for="client-title">Name</Label>
+        <Input id="client-title" bind:value={name} required maxlength={200} />
       </div>
       {#if !editingId}
         <div class="grid gap-2">

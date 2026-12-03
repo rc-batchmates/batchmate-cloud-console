@@ -4,7 +4,14 @@
   import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
   import PencilIcon from "@lucide/svelte/icons/pencil";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
-  import { SLUG_PATTERN, deleteApp, describeUser, updateApp } from "#lib/api.js";
+  import {
+    ApiError,
+    SLUG_MAX_LENGTH,
+    SLUG_PATTERN,
+    deleteApp,
+    describeUser,
+    updateApp,
+  } from "#lib/api.js";
   import { action } from "#lib/action.svelte.js";
   import ConfirmDialog, { type ConfirmRequest } from "#lib/components/confirm-dialog.svelte";
   import CopyButton from "#lib/components/copy-button.svelte";
@@ -29,6 +36,8 @@
   let open = $state(false);
   let name = $state("");
   let slug = $state("");
+  let slugTaken = $state(false);
+  let slugInput = $state<HTMLInputElement | null>(null);
   let confirming = $state<ConfirmRequest | null>(null);
   const save = action();
   const remove = action();
@@ -62,13 +71,26 @@
   function startEdit() {
     name = app.name;
     slug = app.slug;
+    slugTaken = false;
     save.clear();
     open = true;
   }
 
   async function onsubmit(event: SubmitEvent) {
     event.preventDefault();
-    const updated = await save.run(() => updateApp(app.app_id, { name, slug }));
+    slugTaken = false;
+    const submitted = slug;
+    const updated = await save.run(async () => {
+      try {
+        return await updateApp(app.app_id, { name, slug: submitted });
+      } catch (e) {
+        // The only conflict possible when updating a project is the slug.
+        if (!(e instanceof ApiError && e.status === 409)) throw e;
+        slugTaken = slug === submitted;
+        if (slugTaken) slugInput?.focus();
+        return undefined;
+      }
+    });
     if (updated) {
       open = false;
       await invalidate("app:apps");
@@ -197,19 +219,39 @@
         <Dialog.Title>Edit project</Dialog.Title>
       </Dialog.Header>
       <div class="grid gap-2">
-        <Label for="app-name">Name</Label>
-        <Input id="app-name" bind:value={name} required maxlength={200} />
+        <Label for="app-title">Name</Label>
+        <Input
+          id="app-title"
+          bind:value={name}
+          required
+          maxlength={200}
+          aria-describedby="app-title-description"
+        />
+        <p id="app-title-description" class="text-xs text-muted-foreground">
+          The name Recursers will see in the Project Catalog.
+        </p>
       </div>
       <div class="grid gap-2">
         <Label for="app-slug">Slug</Label>
         <Input
           id="app-slug"
+          bind:ref={slugInput}
           bind:value={slug}
+          oninput={() => (slugTaken = false)}
+          aria-invalid={slugTaken}
           required
-          maxlength={64}
+          maxlength={SLUG_MAX_LENGTH}
           pattern={SLUG_PATTERN}
           title="Lowercase letters, numbers, and single hyphens"
+          aria-describedby="app-slug-description app-slug-status"
         />
+        <p id="app-slug-description" class="text-xs text-muted-foreground">
+          A unique, readable ID used in your project's catalog link. Use lowercase letters, numbers,
+          and single hyphens. Changing it breaks existing catalog links.
+        </p>
+        <p id="app-slug-status" role="status" class="text-xs text-destructive empty:hidden">
+          {#if slugTaken}This slug is already in use. Choose another.{/if}
+        </p>
       </div>
       <ErrorAlert error={save.error} />
       <Dialog.Footer>

@@ -74,6 +74,7 @@ export interface CatalogApp extends App {
 
 /** Mirrors the `Slug` pattern in `console_app/app_schema.py`. */
 export const SLUG_PATTERN = "[a-z0-9]+(-[a-z0-9]+)*";
+export const SLUG_MAX_LENGTH = 64;
 
 export class ApiError extends Error {
   constructor(
@@ -169,6 +170,12 @@ export function describeUser(user: User): string {
     return user.user_id;
   }
   return `${name} ${pronouns ? `(${pronouns})` : ""}`;
+}
+
+/** Suggests a slug that no project uses yet. The slug is not reserved. */
+export async function generateAppSlug(): Promise<string> {
+  const { slug } = await request<{ slug: string }>(fetch, "GET", "/api/apps/slug");
+  return slug;
 }
 
 export function createApp(body: { slug: string; name: string }): Promise<App> {
