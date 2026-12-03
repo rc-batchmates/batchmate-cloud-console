@@ -5,9 +5,113 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="text-scale" content="scale" />
     <link rel="icon" href="/favicon.ico" />
+    <!--
+      Inline because the splash shows before app.css loads. Colors mirror
+      app.css; the header mirrors routes/(authed)/+layout.svelte.
+    -->
+    <style>
+      #splash {
+        --splash-background: #f4f6f8;
+        --splash-foreground: #5b6675;
+        --splash-track: #dde2e8;
+        --splash-accent: #0e7490;
+        --splash-chrome: #0a0f1c;
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: flex;
+        flex-direction: column;
+        background: var(--splash-background);
+        color: var(--splash-foreground);
+        font:
+          14px/20px "Inter Variable",
+          system-ui,
+          sans-serif;
+      }
+      #splash-header {
+        flex: none;
+        background: var(--splash-chrome);
+      }
+      #splash-header > div {
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        max-width: 64rem;
+        height: 3.5rem;
+        margin: 0 auto;
+        padding: 0 1.5rem;
+      }
+      #splash-header img {
+        display: block;
+        height: 2rem;
+        border-radius: 4px;
+        image-rendering: pixelated;
+      }
+      /* Leave room for the menu button so the logo doesn't move on mount. */
+      @media (width < 40rem) {
+        #splash-header img {
+          margin-left: 3rem;
+        }
+      }
+      #splash-body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+      }
+      /* Hold the content back briefly so fast loads don't flash a spinner. */
+      #splash-body > * {
+        animation: splash-fade 150ms 200ms both;
+      }
+      #splash-spinner {
+        box-sizing: border-box;
+        width: 32px;
+        height: 32px;
+        border: 3px solid var(--splash-track);
+        border-top-color: var(--splash-accent);
+        border-radius: 50%;
+      }
+      @media (prefers-color-scheme: dark) {
+        #splash {
+          --splash-background: #0a0f1c;
+          --splash-foreground: #94a3b8;
+          --splash-track: #243042;
+          --splash-accent: #22d3ee;
+          --splash-chrome: #060a14;
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        #splash-body > #splash-spinner {
+          animation:
+            splash-fade 150ms 200ms both,
+            splash-spin 1s linear infinite;
+        }
+      }
+      @keyframes splash-fade {
+        from {
+          opacity: 0;
+        }
+      }
+      @keyframes splash-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
     %sveltekit.head%
   </head>
   <body data-sveltekit-preload-data="hover">
+    <div id="splash">
+      <div id="splash-header">
+        <div><img src="/batchmate-alpha.png" alt="" /></div>
+      </div>
+      <div id="splash-body">
+        <div id="splash-spinner" aria-hidden="true"></div>
+        <div id="splash-message" role="status">Loading…</div>
+      </div>
+    </div>
     <div style="display: contents">%sveltekit.body%</div>
   </body>
 </html>

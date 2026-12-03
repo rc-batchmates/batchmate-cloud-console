@@ -1,3 +1,5 @@
+import { withSplashMessage } from "#lib/splash.js";
+
 export interface Session {
   user_id: string;
 }
@@ -33,7 +35,10 @@ function withLock<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 export function getSession(fetch: Fetch = globalThis.fetch): Promise<Session | null> {
-  inFlight ??= withLock(() => fetchSession(fetch)).finally(() => {
+  inFlight ??= withSplashMessage(
+    "Restoring your session…",
+    withLock(() => fetchSession(fetch)),
+  ).finally(() => {
     inFlight = null;
   });
   return inFlight;
