@@ -23,6 +23,7 @@
   import { Input } from "#lib/components/ui/input/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import * as Tabs from "#lib/components/ui/tabs/index.js";
+  import { recordRecentProject } from "#lib/recent-projects.js";
   import AccessGrantSection from "./AccessGrantSection.svelte";
   import ClientSection from "./ClientSection.svelte";
   import IdpSection from "./IdpSection.svelte";
@@ -32,6 +33,9 @@
 
   let { data }: PageProps = $props();
   let app = $derived(data.app);
+
+  // Not in `load`, which can run before the page is opened, such as on link hover.
+  $effect(() => recordRecentProject(data.session.user_id, app.app_id));
 
   let open = $state(false);
   let name = $state("");

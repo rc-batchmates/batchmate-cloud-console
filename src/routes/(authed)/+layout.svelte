@@ -4,6 +4,7 @@
   import { Button } from "#lib/components/ui/button/index.js";
   import { Badge } from "#lib/components/ui/badge/index.js";
   import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.js";
+  import { clearRecentProjects } from "#lib/recent-projects.js";
   import type { LayoutProps } from "./$types";
 
   let { children, data }: LayoutProps = $props();
@@ -17,6 +18,8 @@
 
   const isCurrent = (href: string) => page.url.pathname.startsWith(href);
   let totalCount = $derived(links.reduce((sum, link) => sum + link.count, 0));
+
+  const onSignOut = () => clearRecentProjects(data.session.user_id);
 </script>
 
 {#snippet countBadge(count: number, onChrome = false)}
@@ -72,7 +75,7 @@
           </DropdownMenu.Item>
         {/each}
         <DropdownMenu.Separator />
-        <form method="post" action="/api/auth/logout">
+        <form method="post" action="/api/auth/logout" onsubmit={onSignOut}>
           <DropdownMenu.Item>
             {#snippet child({ props })}
               <button {...props} type="submit" class="{props.class} w-full">
@@ -100,7 +103,7 @@
         </a>
       {/each}
     </nav>
-    <form method="post" action="/api/auth/logout" class="hidden sm:block">
+    <form method="post" action="/api/auth/logout" onsubmit={onSignOut} class="hidden sm:block">
       <Button
         type="submit"
         variant="ghost"

@@ -133,5 +133,5 @@
 {:else if !setupDone}
   <FirstSteps {apps} />
 {:else if apps.length > 0}
-  <RecentProjects {apps} />
+  <RecentProjects {apps} userId={data.session.user_id} />
 {/if}
