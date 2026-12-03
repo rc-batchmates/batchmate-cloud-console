@@ -169,10 +169,10 @@
             idPrefix="rule"
           />
         </Tabs.Content>
-        <Tabs.Content value="custom" class="grid gap-3 pt-2">
+        <Tabs.Content value="custom" class="grid gap-5 pt-4">
           {#each ACCESS_TYPES as t (t.value)}
-            <div class="grid grid-cols-[1fr_11rem] items-center gap-3">
-              <div class="grid gap-0.5">
+            <div class="grid grid-cols-[1fr_11rem] items-center gap-6">
+              <div class="grid gap-1.5">
                 <Label for={`rule-type-${t.value}`}>{t.label}</Label>
                 <span class="text-xs text-muted-foreground">
                   {t.description}
@@ -198,8 +198,8 @@
       </Tabs.Root>
       {#if closing}
         <p class="text-sm text-muted-foreground">
-          Some access will no longer be granted to all projects. Those that haven't been granted
-          specific access will lose it.
+          Some access will no longer be open to all projects. Those that aren't linked individually
+          will lose it.
         </p>
       {/if}
       <ErrorAlert error={save.error} />

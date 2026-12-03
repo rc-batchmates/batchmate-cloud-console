@@ -4,6 +4,7 @@
     ACCESS_MODES,
     APPROVAL_OPTIONS,
     GRANT_AUDIENCES,
+    type AccessMode,
     type PresetAnswers,
   } from "./access-rules.js";
 
@@ -21,6 +22,38 @@
   } = $props();
 </script>
 
+<!-- Ids include the mode because two panels exist briefly while one closes and another opens. -->
+{#snippet panel(mode: AccessMode)}
+  <div class="grid gap-2">
+    <span id="{idPrefix}-{mode}-audience-label" class="text-sm font-medium">
+      What kinds of apps?
+    </span>
+    <OptionRadioGroup
+      options={GRANT_AUDIENCES}
+      value={value.audience}
+      onpick={(audience) => onchange({ ...value, audience })}
+      {disabled}
+      idPrefix="{idPrefix}-{mode}-audience"
+      labelledby="{idPrefix}-{mode}-audience-label"
+    />
+  </div>
+  {#if mode === "request"}
+    <div class="grid gap-2">
+      <span id="{idPrefix}-{mode}-approval-label" class="text-sm font-medium">
+        How are requests handled?
+      </span>
+      <OptionRadioGroup
+        options={APPROVAL_OPTIONS}
+        value={value.approval}
+        onpick={(approval) => onchange({ ...value, approval })}
+        {disabled}
+        idPrefix="{idPrefix}-{mode}-approval"
+        labelledby="{idPrefix}-{mode}-approval-label"
+      />
+    </div>
+  {/if}
+{/snippet}
+
 <div class="grid gap-2">
   <span id="{idPrefix}-access-label" class="text-sm font-medium"> Who can use this API? </span>
   <OptionRadioGroup
@@ -30,33 +63,7 @@
     {disabled}
     idPrefix="{idPrefix}-access"
     labelledby="{idPrefix}-access-label"
+    hasPanel={(mode) => mode !== "granted"}
+    {panel}
   />
 </div>
-{#if value.access === "request" || value.access === "all"}
-  <div class="grid gap-2">
-    <span id="{idPrefix}-audience-label" class="text-sm font-medium"> What kinds of apps? </span>
-    <OptionRadioGroup
-      options={GRANT_AUDIENCES}
-      value={value.audience}
-      onpick={(audience) => onchange({ ...value, audience })}
-      {disabled}
-      idPrefix="{idPrefix}-audience"
-      labelledby="{idPrefix}-audience-label"
-    />
-  </div>
-{/if}
-{#if value.access === "request"}
-  <div class="grid gap-2">
-    <span id="{idPrefix}-approval-label" class="text-sm font-medium">
-      How are requests handled?
-    </span>
-    <OptionRadioGroup
-      options={APPROVAL_OPTIONS}
-      value={value.approval}
-      onpick={(approval) => onchange({ ...value, approval })}
-      {disabled}
-      idPrefix="{idPrefix}-approval"
-      labelledby="{idPrefix}-approval-label"
-    />
-  </div>
-{/if}

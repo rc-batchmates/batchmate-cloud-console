@@ -1,9 +1,9 @@
 <script lang="ts">
   import { invalidate } from "$app/navigation";
   import ChevronsUpDownIcon from "@lucide/svelte/icons/chevrons-up-down";
-  import BanIcon from "@lucide/svelte/icons/ban";
+  import UnlinkIcon from "@lucide/svelte/icons/unlink";
   import PencilIcon from "@lucide/svelte/icons/pencil";
-  import ShieldPlusIcon from "@lucide/svelte/icons/shield-plus";
+  import LinkIcon from "@lucide/svelte/icons/link";
   import {
     ACCESS_TYPES,
     createAccessGrant,
@@ -14,7 +14,9 @@
     type AppListItem,
   } from "#lib/api.js";
   import { action } from "#lib/action.svelte.js";
-  import ConfirmDialog, { type ConfirmRequest } from "#lib/components/confirm-dialog.svelte";
+  import ConfirmDialog, {
+    type ConfirmRequest,
+  } from "#lib/components/confirm-dialog.svelte";
   import ErrorAlert from "#lib/components/error-alert.svelte";
   import { Badge } from "#lib/components/ui/badge/index.js";
   import { Button } from "#lib/components/ui/button/index.js";
@@ -41,7 +43,11 @@
   /** Stands in for an app ID when the grant is to all projects. */
   const ALL_PROJECTS = "*";
 
-  let { app, grants, apps }: { app: AppListItem; grants: AccessGrant[]; apps: App[] } = $props();
+  let {
+    app,
+    grants,
+    apps,
+  }: { app: AppListItem; grants: AccessGrant[]; apps: App[] } = $props();
 
   /** The grants one app (or all projects, if null) holds on one resource, shown as a single row. */
   interface GrantGroup {
@@ -51,12 +57,16 @@
     grants: AccessGrant[];
   }
 
-  const groupKey = (appId: string, resourceId: string) => `${appId}/${resourceId}`;
+  const groupKey = (appId: string, resourceId: string) =>
+    `${appId}/${resourceId}`;
 
   let groups = $derived.by(() => {
     const byKey = new Map<string, GrantGroup>();
     for (const grant of grants) {
-      const key = groupKey(grant.app?.app_id ?? ALL_PROJECTS, grant.resource.resource_id);
+      const key = groupKey(
+        grant.app?.app_id ?? ALL_PROJECTS,
+        grant.resource.resource_id,
+      );
       let group = byKey.get(key);
       if (!group) {
         group = { key, app: grant.app, resource: grant.resource, grants: [] };
@@ -65,10 +75,15 @@
       group.grants.push(grant);
     }
     for (const group of byKey.values()) {
-      group.grants.sort((a, b) => accessTypeOrder(a.access_type) - accessTypeOrder(b.access_type));
+      group.grants.sort(
+        (a, b) =>
+          accessTypeOrder(a.access_type) - accessTypeOrder(b.access_type),
+      );
     }
     // All-project grants come first, since they affect everyone.
-    return [...byKey.values()].sort((a, b) => Number(a.app !== null) - Number(b.app !== null));
+    return [...byKey.values()].sort(
+      (a, b) => Number(a.app !== null) - Number(b.app !== null),
+    );
   });
 
   let open = $state(false);
@@ -93,7 +108,9 @@
   /** The preset (or custom) mode that fits a set of granted types. */
   const modeFor = (types: AccessType[]) => {
     const a = audienceFor(types);
-    return types.length === 0 || a === "any" || a === "server" ? "presets" : "custom";
+    return types.length === 0 || a === "any" || a === "server"
+      ? "presets"
+      : "custom";
   };
 
   function pickAudience(value: Audience) {
@@ -104,16 +121,23 @@
 
   let allProjects = $derived(grantAppId === ALL_PROJECTS);
   let selectedApp = $derived(apps.find((a) => a.app_id === grantAppId));
-  let selectedResource = $derived(app.resources.find((r) => r.resource_id === resourceId));
+  let selectedResource = $derived(
+    app.resources.find((r) => r.resource_id === resourceId),
+  );
 
   // Grants that already exist for the chosen app/resource pair.
   let existing = $derived(
     grantAppId && resourceId
-      ? (groups.find((g) => g.key === groupKey(grantAppId, resourceId))?.grants ?? [])
+      ? (groups.find((g) => g.key === groupKey(grantAppId, resourceId))
+          ?.grants ?? [])
       : [],
   );
-  let toCreate = $derived(selected.filter((t) => !existing.some((g) => g.access_type === t)));
-  let toDelete = $derived(existing.filter((g) => !selected.includes(g.access_type)));
+  let toCreate = $derived(
+    selected.filter((t) => !existing.some((g) => g.access_type === t)),
+  );
+  let toDelete = $derived(
+    existing.filter((g) => !selected.includes(g.access_type)),
+  );
 
   // Start the checkboxes from what's already granted whenever the pair changes.
   function syncSelected() {
@@ -172,7 +196,9 @@
   }
 
   function toggle(type: AccessType, checked: boolean) {
-    selected = checked ? [...selected, type] : selected.filter((t) => t !== type);
+    selected = checked
+      ? [...selected, type]
+      : selected.filter((t) => t !== type);
   }
 
   async function onsubmit(event: SubmitEvent) {
@@ -189,7 +215,9 @@
         await Promise.all([
           ...creates.map((access_type) =>
             createAccessGrant({
-              ...(appId === ALL_PROJECTS ? { any_app: true as const } : { app_id: appId }),
+              ...(appId === ALL_PROJECTS
+                ? { any_app: true as const }
+                : { app_id: appId }),
               resource_id: resId,
               access_type,
             }),
@@ -210,16 +238,18 @@
   function onRevoke(group: GrantGroup) {
     confirming = {
       title: group.app
-        ? `Revoke ${group.app.name}'s access to ${group.resource.name}?`
-        : `Revoke all projects' access to ${group.resource.name}?`,
+        ? `Unlink ${group.app.name} from ${group.resource.name}?`
+        : `Remove the all-projects link to ${group.resource.name}?`,
       description: group.app
-        ? `This removes the specific access grant to ${group.app.name} for ${group.resource.name}. It may need to request access again, depending on the access policy.`
-        : `Projects will no longer be able to use ${group.resource.name} unless they have a specific grant.`,
-      action: "Revoke",
+        ? `${group.app.name} will lose the access it has through this link. It may need to request access again, depending on the access policy.`
+        : `Projects will no longer be able to use ${group.resource.name} unless they're linked individually.`,
+      action: "Unlink",
       onconfirm: async () => {
         await remove.run(async () => {
           try {
-            await Promise.all(group.grants.map((g) => deleteAccessGrant(g.grant_id)));
+            await Promise.all(
+              group.grants.map((g) => deleteAccessGrant(g.grant_id)),
+            );
           } finally {
             await invalidate("app:apps");
           }
@@ -230,7 +260,10 @@
 </script>
 
 {#snippet grantBadge(grant: AccessGrant)}
-  <Badge variant="secondary" title={`Granted ${new Date(grant.created_at).toLocaleString()}`}>
+  <Badge
+    variant="secondary"
+    title={`Added ${new Date(grant.created_at).toLocaleString()}`}
+  >
     {accessTypeLabel(grant.access_type)}
   </Badge>
 {/snippet}
@@ -255,9 +288,9 @@
 
 <Card.Root>
   <Card.Header>
-    <Card.Title>Access grants</Card.Title>
+    <Card.Title>Linked projects</Card.Title>
     <Card.Description>
-      Access you've given to this project's APIs, whatever the access policy says.
+      Projects you've linked to this project's APIs.
     </Card.Description>
     <Card.Action>
       <Button
@@ -266,16 +299,18 @@
         onclick={startCreate}
         disabled={app.resources.length === 0}
       >
-        <ShieldPlusIcon data-icon="inline-start" />Grant access
+        <LinkIcon data-icon="inline-start" />Link project
       </Button>
     </Card.Action>
   </Card.Header>
   <Card.Content class="space-y-4">
     <ErrorAlert error={remove.error} />
     {#if app.resources.length === 0}
-      <p class="text-sm text-muted-foreground">Add an API before granting access to it.</p>
+      <p class="text-sm text-muted-foreground">
+        Add an API before linking a project to it.
+      </p>
     {:else if groups.length === 0}
-      <p class="text-sm text-muted-foreground">No access has been granted.</p>
+      <p class="text-sm text-muted-foreground">No projects are linked yet.</p>
     {:else}
       <Table.Root>
         <Table.Header>
@@ -315,7 +350,9 @@
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    aria-label="Edit {group.app ? `${group.app.name}'s` : "all projects'"} access"
+                    aria-label="Edit {group.app
+                      ? `${group.app.name}'s`
+                      : "all projects'"} access"
                     title="Edit access"
                     onclick={() => startEdit(group)}
                   >
@@ -324,12 +361,13 @@
                   <Button
                     variant="ghost-destructive"
                     size="icon-sm"
-                    aria-label="Revoke access for {group.app?.name ?? 'all projects'}"
-                    title="Revoke"
+                    aria-label="Unlink {group.app?.name ??
+                      'all projects'} from {group.resource.name}"
+                    title="Unlink"
                     disabled={remove.pending}
                     onclick={() => onRevoke(group)}
                   >
-                    <BanIcon />
+                    <UnlinkIcon />
                   </Button>
                 </div>
               </Table.Cell>
@@ -359,7 +397,7 @@
           {:else if editing && selectedApp}
             Edit {selectedApp.name}'s access
           {:else}
-            Grant access
+            Link a project
           {/if}
         </Dialog.Title>
         <Dialog.Description>
@@ -383,24 +421,39 @@
                 onkeydown={(event: KeyboardEvent) => {
                   onAppPickerKeydown(event);
                   if (!event.defaultPrevented) {
-                    (props.onkeydown as ((e: KeyboardEvent) => void) | undefined)?.(event);
+                    (
+                      props.onkeydown as
+                        ((e: KeyboardEvent) => void) | undefined
+                    )?.(event);
                   }
                 }}
               >
-                <span class={selectedApp || allProjects ? "" : "text-muted-foreground"}>
+                <span
+                  class={selectedApp || allProjects
+                    ? ""
+                    : "text-muted-foreground"}
+                >
                   {#if allProjects}
                     All projects
                   {:else}
-                    {selectedApp ? describeApp(selectedApp) : "Search projects…"}
+                    {selectedApp
+                      ? describeApp(selectedApp)
+                      : "Search projects…"}
                   {/if}
                 </span>
                 <ChevronsUpDownIcon class="opacity-50" />
               </Button>
             {/snippet}
           </Popover.Trigger>
-          <Popover.Content class="w-(--bits-popover-anchor-width) p-0" align="start">
+          <Popover.Content
+            class="w-(--bits-popover-anchor-width) p-0"
+            align="start"
+          >
             <Command.Root>
-              <Command.Input placeholder="Search by name or slug…" bind:value={appQuery} />
+              <Command.Input
+                placeholder="Search by name or slug…"
+                bind:value={appQuery}
+              />
               <Command.List>
                 <Command.Empty>No projects found.</Command.Empty>
                 <Command.Group>
@@ -458,7 +511,8 @@
         <Tabs.Content value="presets" class="grid gap-2 pt-2">
           {#if selected.length > 0 && !isPreset}
             <p class="text-sm text-muted-foreground">
-              The current access doesn't match a preset. Choose an option to replace it.
+              The current access doesn't match a preset. Choose an option to
+              replace it.
             </p>
           {/if}
           <span id="grant-audience-label" class="text-sm font-medium">
@@ -475,11 +529,11 @@
             labelledby="grant-audience-label"
           />
         </Tabs.Content>
-        <Tabs.Content value="custom" class="pt-2">
-          <fieldset class="grid gap-3" disabled={!grantAppId || !resourceId}>
+        <Tabs.Content value="custom" class="pt-4">
+          <fieldset class="grid gap-5" disabled={!grantAppId || !resourceId}>
             <legend class="sr-only">Access types</legend>
             {#each ACCESS_TYPES as t (t.value)}
-              <div class="flex items-start gap-2">
+              <div class="flex items-start gap-3">
                 <Checkbox
                   id={`grant-type-${t.value}`}
                   checked={selected.includes(t.value)}
@@ -487,7 +541,7 @@
                   disabled={!grantAppId || !resourceId}
                   class="mt-0.5"
                 />
-                <div class="grid gap-0.5">
+                <div class="grid gap-1.5">
                   <Label for={`grant-type-${t.value}`}>{t.label}</Label>
                   <span class="text-xs text-muted-foreground">
                     {t.description}

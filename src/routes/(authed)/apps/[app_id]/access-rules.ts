@@ -34,12 +34,12 @@ export const AUDIENCES: {
   {
     value: "nobody",
     label: "None",
-    description: "Only projects you grant access to.",
+    description: "Only projects you link.",
     types: [],
   },
   {
     value: "any",
-    label: "Any app",
+    label: "All apps",
     description: "Browser, mobile, command-line, and server apps.",
     types: ["public", "authenticated", "delegated"],
   },
@@ -71,7 +71,7 @@ export const ACCESS_MODES: {
 }[] = [
   {
     value: "granted",
-    label: "Only projects I grant access to",
+    label: "Only projects I link",
     description: "Nobody else can use or request access to this API.",
   },
   {
@@ -155,9 +155,13 @@ export function presetFor(choices: Choices): Preset | null {
     : { access: "request", audience, approval: choice as ApprovalPolicy };
 }
 
-// A selectable card around each radio item; highlighted when its item is checked.
-export const OPTION_CLASS =
-  "cursor-pointer items-start gap-3 rounded-md border p-3 has-[[aria-checked=true]]:border-primary has-[[aria-checked=true]]:bg-accent/50 leading-snug has-disabled:cursor-not-allowed has-disabled:opacity-50";
+// A card around each radio item. Cards nested in a disabled card aren't faded a second time.
+export const OPTION_CARD_CLASS =
+  "rounded-md border has-[>label_:disabled]:opacity-50 in-data-option:opacity-100!";
+
+// The clickable part of a card.
+export const OPTION_LABEL_CLASS =
+  "cursor-pointer items-start gap-3 p-3 leading-snug has-disabled:cursor-not-allowed";
 
 /**
  * A one-line description of an API's signed-in access rules, or null when only the per-type list

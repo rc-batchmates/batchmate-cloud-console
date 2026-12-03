@@ -290,9 +290,9 @@ export const APPROVAL_POLICIES: {
   },
   {
     value: "auto_approve",
-    label: "Auto-grant",
-    option: "Grant automatically",
-    description: "Projects are granted access with no review.",
+    label: "No review",
+    option: "Link automatically",
+    description: "Projects can link to this API with no review.",
   },
 ];
 

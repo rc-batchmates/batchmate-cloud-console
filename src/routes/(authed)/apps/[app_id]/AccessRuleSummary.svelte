@@ -43,7 +43,7 @@
     {/each}
   </div>
 {:else if policies.length === 0}
-  <span class="text-muted-foreground">Only projects you grant access to</span>
+  <span class="text-muted-foreground">Only projects you link</span>
 {:else if summary}
   <div class="flex flex-wrap items-center gap-1">
     <span class="mr-1">{summary}</span>
