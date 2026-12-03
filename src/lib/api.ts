@@ -331,9 +331,10 @@ export interface AccessResource {
 
 /** Mirrors `AccessGrantView` in `console_app/policy_schema.py`. */
 export interface AccessGrant {
-  rule_id: string;
+  grant_id: string;
   access_type: AccessType;
-  app: App;
+  any_app: boolean;
+  app: App | null;
   resource_app: App;
   resource: AccessResource;
   created_at: string;
@@ -358,16 +359,17 @@ export async function listAccessGrants(
   return access_grants;
 }
 
-export function createAccessGrant(body: {
-  app_id: string;
-  resource_id: string;
-  access_type: AccessType;
-}): Promise<AccessGrant> {
+export function createAccessGrant(
+  body: ({ app_id: string } | { any_app: true }) & {
+    resource_id: string;
+    access_type: AccessType;
+  },
+): Promise<AccessGrant> {
   return request(fetch, "POST", "/api/policy/access-grants", body);
 }
 
-export function deleteAccessGrant(ruleId: string): Promise<void> {
-  return request(fetch, "DELETE", `/api/policy/access-grants/${encodeURIComponent(ruleId)}`);
+export function deleteAccessGrant(grantId: string): Promise<void> {
+  return request(fetch, "DELETE", `/api/policy/access-grants/${encodeURIComponent(grantId)}`);
 }
 
 export function deleteAppOwner(appId: string, ownerUserId: string): Promise<void> {

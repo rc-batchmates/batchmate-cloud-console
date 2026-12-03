@@ -182,7 +182,7 @@
     <IdpSection {app} idps={data.idps} />
   </Tabs.Content>
   <Tabs.Content value="resources" class="space-y-6 pt-4">
-    <ResourceSection {app} />
+    <ResourceSection {app} grants={data.grants} />
     <AccessGrantSection {app} grants={data.grants} apps={data.catalog} />
   </Tabs.Content>
   <Tabs.Content value="collaborators" class="space-y-6 pt-4">

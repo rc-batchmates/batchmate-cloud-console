@@ -86,7 +86,11 @@
         await updateClient(app.app_id, target, { name, redirect_uris });
       } else {
         showSecret(
-          await createClient(app.app_id, { client_type: clientType, name, redirect_uris }),
+          await createClient(app.app_id, {
+            client_type: clientType,
+            name,
+            redirect_uris,
+          }),
         );
       }
       return true;
@@ -117,7 +121,7 @@
     confirming = {
       title: `Delete app "${client.name}"?`,
       description: "Anything using this app will stop working.",
-      action: "Delete",
+      action: "Delete app",
       confirmText: slugify(client.name) || "delete",
       onconfirm: async () => {
         const deleted = await mutate.run(async () => {
@@ -152,14 +156,18 @@
             <Table.Head>Name</Table.Head>
             <Table.Head>Type</Table.Head>
             <Table.Head>Client ID</Table.Head>
-            <Table.Head class="w-0"><span class="sr-only">Actions</span></Table.Head>
+            <Table.Head class="w-0">
+              <span class="sr-only">Actions</span>
+            </Table.Head>
           </Table.Row>
         </Table.Header>
         <Table.Body>
           {#each app.clients as client (client.client_id)}
             <Table.Row>
               <Table.Cell>{client.name}</Table.Cell>
-              <Table.Cell><Badge variant="secondary">{client.client_type}</Badge></Table.Cell>
+              <Table.Cell>
+                <Badge variant="secondary">{client.client_type}</Badge>
+              </Table.Cell>
               <Table.Cell>
                 <div class="flex items-center gap-1">
                   <code class="font-mono">{client.client_id}</code>
@@ -207,7 +215,7 @@
                         onSelect={() => onDelete(client)}
                       >
                         <Trash2Icon />
-                        Delete
+                        Delete app
                       </DropdownMenu.Item>
                     </DropdownMenu.Content>
                   </DropdownMenu.Root>
@@ -279,7 +287,9 @@
       <ErrorAlert error={save.error} />
       <Dialog.Footer>
         <Button variant="outline" onclick={() => (open = false)}>Cancel</Button>
-        <Button type="submit" disabled={save.pending}>{editingId ? "Save" : "Add app"}</Button>
+        <Button type="submit" disabled={save.pending}>
+          {editingId ? "Save" : "Add app"}
+        </Button>
       </Dialog.Footer>
     </form>
   </Dialog.Content>

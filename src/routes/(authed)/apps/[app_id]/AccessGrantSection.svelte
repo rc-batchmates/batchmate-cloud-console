@@ -24,29 +24,29 @@
   import * as Dialog from "#lib/components/ui/dialog/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import * as Popover from "#lib/components/ui/popover/index.js";
-  import * as RadioGroup from "#lib/components/ui/radio-group/index.js";
   import * as Select from "#lib/components/ui/select/index.js";
   import * as Table from "#lib/components/ui/table/index.js";
   import * as Tabs from "#lib/components/ui/tabs/index.js";
   import {
     AUDIENCES,
-    OPTION_CLASS,
+    GRANT_AUDIENCES,
     PRESET_TYPES,
     accessTypeLabel,
     accessTypeOrder,
     audienceFor,
     type Audience,
   } from "./access-rules.js";
+  import OptionRadioGroup from "./OptionRadioGroup.svelte";
 
-  // Projects granted access always get some, so "Nobody" isn't an option here.
-  const GRANT_AUDIENCES = AUDIENCES.filter((a) => a.value !== "nobody");
+  /** Stands in for an app ID when the grant is to all projects. */
+  const ALL_PROJECTS = "*";
 
   let { app, grants, apps }: { app: AppListItem; grants: AccessGrant[]; apps: App[] } = $props();
 
-  /** The grants one app holds on one resource, shown as a single row. */
+  /** The grants one app (or all projects, if null) holds on one resource, shown as a single row. */
   interface GrantGroup {
     key: string;
-    app: App;
+    app: App | null;
     resource: AccessGrant["resource"];
     grants: AccessGrant[];
   }
@@ -56,7 +56,7 @@
   let groups = $derived.by(() => {
     const byKey = new Map<string, GrantGroup>();
     for (const grant of grants) {
-      const key = groupKey(grant.app.app_id, grant.resource.resource_id);
+      const key = groupKey(grant.app?.app_id ?? ALL_PROJECTS, grant.resource.resource_id);
       let group = byKey.get(key);
       if (!group) {
         group = { key, app: grant.app, resource: grant.resource, grants: [] };
@@ -67,7 +67,8 @@
     for (const group of byKey.values()) {
       group.grants.sort((a, b) => accessTypeOrder(a.access_type) - accessTypeOrder(b.access_type));
     }
-    return [...byKey.values()];
+    // All-project grants come first, since they affect everyone.
+    return [...byKey.values()].sort((a, b) => Number(a.app !== null) - Number(b.app !== null));
   });
 
   let open = $state(false);
@@ -101,6 +102,7 @@
     selected = [...selected.filter((t) => !PRESET_TYPES.includes(t)), ...types];
   }
 
+  let allProjects = $derived(grantAppId === ALL_PROJECTS);
   let selectedApp = $derived(apps.find((a) => a.app_id === grantAppId));
   let selectedResource = $derived(app.resources.find((r) => r.resource_id === resourceId));
 
@@ -132,7 +134,7 @@
 
   function startEdit(group: GrantGroup) {
     editing = true;
-    grantAppId = group.app.app_id;
+    grantAppId = group.app?.app_id ?? ALL_PROJECTS;
     resourceId = group.resource.resource_id;
     selected = group.grants.map((g) => g.access_type);
     mode = modeFor(selected);
@@ -186,9 +188,13 @@
       try {
         await Promise.all([
           ...creates.map((access_type) =>
-            createAccessGrant({ app_id: appId, resource_id: resId, access_type }),
+            createAccessGrant({
+              ...(appId === ALL_PROJECTS ? { any_app: true as const } : { app_id: appId }),
+              resource_id: resId,
+              access_type,
+            }),
           ),
-          ...deletes.map((grant) => deleteAccessGrant(grant.rule_id)),
+          ...deletes.map((grant) => deleteAccessGrant(grant.grant_id)),
         ]);
       } finally {
         // Some changes may have landed even if another failed; show the real state.
@@ -203,13 +209,17 @@
 
   function onRevoke(group: GrantGroup) {
     confirming = {
-      title: `Revoke ${group.app.name}'s access to ${group.resource.name}?`,
-      description: `${group.app.name} will no longer be able to use ${group.resource.name}. Its requests may need review again, depending on the access policy.`,
+      title: group.app
+        ? `Revoke ${group.app.name}'s access to ${group.resource.name}?`
+        : `Revoke all projects' access to ${group.resource.name}?`,
+      description: group.app
+        ? `This removes the specific access grant to ${group.app.name} for ${group.resource.name}. It may need to request access again, depending on the access policy.`
+        : `Projects will no longer be able to use ${group.resource.name} unless they have a specific grant.`,
       action: "Revoke",
       onconfirm: async () => {
         await remove.run(async () => {
           try {
-            await Promise.all(group.grants.map((g) => deleteAccessGrant(g.rule_id)));
+            await Promise.all(group.grants.map((g) => deleteAccessGrant(g.grant_id)));
           } finally {
             await invalidate("app:apps");
           }
@@ -220,9 +230,9 @@
 </script>
 
 {#snippet grantBadge(grant: AccessGrant)}
-  <Badge variant="secondary" title={`Granted ${new Date(grant.created_at).toLocaleString()}`}
-    >{accessTypeLabel(grant.access_type)}</Badge
-  >
+  <Badge variant="secondary" title={`Granted ${new Date(grant.created_at).toLocaleString()}`}>
+    {accessTypeLabel(grant.access_type)}
+  </Badge>
 {/snippet}
 
 {#snippet accessSummary(group: GrantGroup)}
@@ -236,7 +246,7 @@
         {@render grantBadge(autonomous)}
       {/if}
     {:else}
-      {#each group.grants as grant (grant.rule_id)}
+      {#each group.grants as grant (grant.grant_id)}
         {@render grantBadge(grant)}
       {/each}
     {/if}
@@ -247,7 +257,7 @@
   <Card.Header>
     <Card.Title>Access grants</Card.Title>
     <Card.Description>
-      Projects you've given access to this project's APIs, whatever the access policy says.
+      Access you've given to this project's APIs, whatever the access policy says.
     </Card.Description>
     <Card.Action>
       <Button
@@ -265,7 +275,7 @@
     {#if app.resources.length === 0}
       <p class="text-sm text-muted-foreground">Add an API before granting access to it.</p>
     {:else if groups.length === 0}
-      <p class="text-sm text-muted-foreground">No projects have been granted access.</p>
+      <p class="text-sm text-muted-foreground">No access has been granted.</p>
     {:else}
       <Table.Root>
         <Table.Header>
@@ -273,21 +283,29 @@
             <Table.Head>Project</Table.Head>
             <Table.Head>API</Table.Head>
             <Table.Head>Access</Table.Head>
-            <Table.Head class="w-0"><span class="sr-only">Actions</span></Table.Head>
+            <Table.Head class="w-0">
+              <span class="sr-only">Actions</span>
+            </Table.Head>
           </Table.Row>
         </Table.Header>
         <Table.Body>
           {#each groups as group (group.key)}
             <Table.Row>
               <Table.Cell>
-                <div>{group.app.name}</div>
-                <code class="block font-mono text-xs text-muted-foreground">{group.app.slug}</code>
+                {#if group.app}
+                  <div>{group.app.name}</div>
+                  <code class="block font-mono text-xs text-muted-foreground">
+                    {group.app.slug}
+                  </code>
+                {:else}
+                  <div>All projects</div>
+                {/if}
               </Table.Cell>
               <Table.Cell>
                 <div>{group.resource.name}</div>
-                <code class="block font-mono text-xs text-muted-foreground"
-                  >{group.resource.uri}</code
-                >
+                <code class="block font-mono text-xs text-muted-foreground">
+                  {group.resource.uri}
+                </code>
               </Table.Cell>
               <Table.Cell>
                 {@render accessSummary(group)}
@@ -297,7 +315,7 @@
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    aria-label="Edit {group.app.name}'s access"
+                    aria-label="Edit {group.app ? `${group.app.name}'s` : "all projects'"} access"
                     title="Edit access"
                     onclick={() => startEdit(group)}
                   >
@@ -306,7 +324,7 @@
                   <Button
                     variant="ghost-destructive"
                     size="icon-sm"
-                    aria-label="Revoke access for {group.app.name}"
+                    aria-label="Revoke access for {group.app?.name ?? 'all projects'}"
                     title="Revoke"
                     disabled={remove.pending}
                     onclick={() => onRevoke(group)}
@@ -336,10 +354,18 @@
     <form class="grid gap-4" {onsubmit}>
       <Dialog.Header>
         <Dialog.Title>
-          {editing && selectedApp ? `Edit ${selectedApp.name}'s access` : "Give a project access"}
+          {#if editing && allProjects}
+            Edit all projects' access
+          {:else if editing && selectedApp}
+            Edit {selectedApp.name}'s access
+          {:else}
+            Grant access
+          {/if}
         </Dialog.Title>
         <Dialog.Description>
-          Choose which kinds of apps this project can use to call the API.
+          {allProjects
+            ? "Every project, including ones created later, will be able to use the API without asking."
+            : "Choose which kinds of apps this project can use to call the API."}
         </Dialog.Description>
       </Dialog.Header>
       <div class="grid gap-2">
@@ -361,8 +387,12 @@
                   }
                 }}
               >
-                <span class={selectedApp ? "" : "text-muted-foreground"}>
-                  {selectedApp ? describeApp(selectedApp) : "Search projects…"}
+                <span class={selectedApp || allProjects ? "" : "text-muted-foreground"}>
+                  {#if allProjects}
+                    All projects
+                  {:else}
+                    {selectedApp ? describeApp(selectedApp) : "Search projects…"}
+                  {/if}
                 </span>
                 <ChevronsUpDownIcon class="opacity-50" />
               </Button>
@@ -374,6 +404,14 @@
               <Command.List>
                 <Command.Empty>No projects found.</Command.Empty>
                 <Command.Group>
+                  <Command.Item
+                    value={ALL_PROJECTS}
+                    keywords={["All projects"]}
+                    data-checked={allProjects}
+                    onSelect={() => pickApp(ALL_PROJECTS)}
+                  >
+                    All projects
+                  </Command.Item>
                   {#each apps as a (a.app_id)}
                     <Command.Item
                       value={a.app_id}
@@ -381,7 +419,10 @@
                       data-checked={a.app_id === grantAppId}
                       onSelect={() => pickApp(a.app_id)}
                     >
-                      {a.name} <code class="font-mono text-muted-foreground">{a.slug}</code>
+                      {a.name}
+                      <code class="font-mono text-muted-foreground">
+                        {a.slug}
+                      </code>
                     </Command.Item>
                   {/each}
                 </Command.Group>
@@ -421,26 +462,18 @@
             </p>
           {/if}
           <span id="grant-audience-label" class="text-sm font-medium">
-            What {selectedApp ? `${selectedApp.name} ` : ""}apps can access {selectedResource?.name ??
-              "this API"}?
+            What {selectedApp ? `${selectedApp.name} ` : ""}apps{allProjects
+              ? " from all projects"
+              : ""} can access {selectedResource?.name ?? "this API"}?
           </span>
-          <RadioGroup.Root
+          <OptionRadioGroup
+            options={GRANT_AUDIENCES}
             value={isPreset ? (audience ?? "") : ""}
-            onValueChange={(value) => pickAudience(value as Audience)}
+            onpick={pickAudience}
             disabled={!grantAppId || !resourceId}
-            aria-labelledby="grant-audience-label"
-            class="gap-2"
-          >
-            {#each GRANT_AUDIENCES as a (a.value)}
-              <Label for={`grant-audience-${a.value}`} class={OPTION_CLASS}>
-                <RadioGroup.Item value={a.value} id={`grant-audience-${a.value}`} class="mt-0.5" />
-                <span class="grid gap-0.5">
-                  <span class="font-medium">{a.label}</span>
-                  <span class="font-normal text-muted-foreground">{a.description}</span>
-                </span>
-              </Label>
-            {/each}
-          </RadioGroup.Root>
+            idPrefix="grant-audience"
+            labelledby="grant-audience-label"
+          />
         </Tabs.Content>
         <Tabs.Content value="custom" class="pt-2">
           <fieldset class="grid gap-3" disabled={!grantAppId || !resourceId}>
@@ -456,7 +489,9 @@
                 />
                 <div class="grid gap-0.5">
                   <Label for={`grant-type-${t.value}`}>{t.label}</Label>
-                  <span class="text-xs text-muted-foreground">{t.description}</span>
+                  <span class="text-xs text-muted-foreground">
+                    {t.description}
+                  </span>
                 </div>
               </div>
             {/each}
@@ -471,8 +506,10 @@
           disabled={save.pending ||
             !grantAppId ||
             !resourceId ||
-            (toCreate.length === 0 && toDelete.length === 0)}>Save</Button
+            (toCreate.length === 0 && toDelete.length === 0)}
         >
+          Save
+        </Button>
       </Dialog.Footer>
     </form>
   </Dialog.Content>

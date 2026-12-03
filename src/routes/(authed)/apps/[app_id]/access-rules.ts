@@ -1,18 +1,23 @@
 import {
   ACCESS_TYPES,
   APPROVAL_POLICIES,
+  type AccessGrant,
   type AccessType,
   type ApprovalPolicy,
   type Resource,
 } from "#lib/api.js";
 
-/** A rule's approval, or "none" when the access type isn't offered. */
-export type RuleChoice = ApprovalPolicy | "none";
+/**
+ * How projects get one type of access: by request (with an approval), "all" when it's granted to
+ * all projects, or "none" when it isn't offered.
+ */
+export type RuleChoice = ApprovalPolicy | "none" | "all";
 export type Choices = Record<AccessType, RuleChoice>;
 
 export const CHOICES: { value: RuleChoice; label: string }[] = [
   { value: "none", label: "Not offered" },
   ...APPROVAL_POLICIES.map(({ value, label }) => ({ value, label })),
+  { value: "all", label: "All projects" },
 ];
 
 // Friendly presets. They only cover access types with a signed-in user; "autonomous" is left
@@ -28,7 +33,7 @@ export const AUDIENCES: {
 }[] = [
   {
     value: "nobody",
-    label: "Nobody",
+    label: "None",
     description: "Only projects you grant access to.",
     types: [],
   },
@@ -46,8 +51,58 @@ export const AUDIENCES: {
   },
 ];
 
-export interface Preset {
+// For access that always includes some apps, so "None" isn't an option.
+export const GRANT_AUDIENCES = AUDIENCES.filter((a) => a.value !== "nobody");
+
+/** The approval choices, worded for radio cards. */
+export const APPROVAL_OPTIONS = APPROVAL_POLICIES.map((p) => ({
+  value: p.value,
+  label: p.option,
+  description: p.description,
+}));
+
+/** Who an API is open to. */
+export type AccessMode = "granted" | "request" | "all";
+
+export const ACCESS_MODES: {
+  value: AccessMode;
+  label: string;
+  description: string;
+}[] = [
+  {
+    value: "granted",
+    label: "Only projects I grant access to",
+    description: "Nobody else can use or request access to this API.",
+  },
+  {
+    value: "request",
+    label: "Projects that request access",
+    description: "Projects can ask to use this API.",
+  },
+  {
+    value: "all",
+    label: "All projects",
+    description: "Every project, including ones created later, can use this API without asking.",
+  },
+];
+
+/** Answers to the preset questions. `access` is "" when the current rules don't fit a preset. */
+export interface PresetAnswers {
+  access: AccessMode | "";
   audience: Audience;
+  approval: ApprovalPolicy;
+}
+
+export const defaultAnswers = (): PresetAnswers => ({
+  access: "granted",
+  audience: "any",
+  approval: "require_approval",
+});
+
+/** A preset. Null fields are ones its access mode doesn't use. */
+export interface Preset {
+  access: AccessMode;
+  audience: Audience | null;
   approval: ApprovalPolicy | null;
 }
 
@@ -55,10 +110,17 @@ export function emptyChoices(): Choices {
   return Object.fromEntries(ACCESS_TYPES.map((t) => [t.value, "none"])) as Choices;
 }
 
-export function choicesFor(resource: Resource | null | undefined): Choices {
+/** An API's choices. Access granted to all projects makes any rule for that type moot. */
+export function choicesFor(
+  resource: Resource | null | undefined,
+  grants: AccessGrant[] = [],
+): Choices {
   const result = emptyChoices();
   for (const policy of resource?.access_policies ?? []) {
     result[policy.access_type] = policy.approval;
+  }
+  for (const type of resource ? openTypesFor(resource, grants) : []) {
+    result[type] = "all";
   }
   return result;
 }
@@ -80,15 +142,17 @@ export function audienceFor(types: AccessType[]): Audience | null {
 export function presetFor(choices: Choices): Preset | null {
   const offered = PRESET_TYPES.filter((t) => choices[t] !== "none");
   if (offered.length === 0) {
-    return { audience: "nobody", approval: null };
+    return { access: "granted", audience: null, approval: null };
   }
-  const approvals = new Set(offered.map((t) => choices[t]));
-  if (approvals.size !== 1) {
+  const picked = new Set(offered.map((t) => choices[t]));
+  const audience = audienceFor(offered);
+  if (picked.size !== 1 || !audience) {
     return null;
   }
-  const approval = [...approvals][0] as ApprovalPolicy;
-  const audience = audienceFor(offered);
-  return audience ? { audience, approval } : null;
+  const [choice] = picked;
+  return choice === "all"
+    ? { access: "all", audience, approval: null }
+    : { access: "request", audience, approval: choice as ApprovalPolicy };
 }
 
 // A selectable card around each radio item; highlighted when its item is checked.
@@ -101,12 +165,28 @@ export const OPTION_CLASS =
  */
 export function summarize(resource: Resource): string | null {
   const preset = presetFor(choicesFor(resource));
-  if (!preset || preset.audience === "nobody" || !preset.approval) {
+  if (!preset?.approval) {
     return null;
   }
   const audience = AUDIENCES.find((a) => a.value === preset.audience)?.label;
   const approval = approvalLabel(preset.approval);
   return `${audience} · ${approval}`;
+}
+
+/** The access types on an API that are granted to all projects. */
+export function openTypesFor(resource: Resource, grants: AccessGrant[]): AccessType[] {
+  return grants
+    .filter((g) => g.any_app && g.resource.resource_id === resource.resource_id)
+    .map((g) => g.access_type);
+}
+
+/** Describes access granted to all projects, or null when it doesn't match a preset. */
+export function summarizeOpen(openTypes: AccessType[]): string | null {
+  const audience = audienceFor(openTypes);
+  if (!audience || audience === "nobody") {
+    return null;
+  }
+  return `${AUDIENCES.find((a) => a.value === audience)?.label} · All projects`;
 }
 
 /** An access type's position in ACCESS_TYPES, for sorting. */
