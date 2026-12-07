@@ -1,6 +1,6 @@
 <script lang="ts">
   import ExternalLinkIcon from "@lucide/svelte/icons/external-link";
-  import { describeOwner } from "#lib/api.js";
+  import { describeOwner, isOwnedBy } from "#lib/api.js";
   import CopyButton from "#lib/components/copy-button.svelte";
   import { Badge } from "#lib/components/ui/badge/index.js";
   import { Button } from "#lib/components/ui/button/index.js";
@@ -10,6 +10,7 @@
 
   let { data }: PageProps = $props();
   let app = $derived(data.app);
+  let isOwner = $derived(isOwnedBy(app, data.session.user_id));
 </script>
 
 <svelte:head>
@@ -27,11 +28,11 @@
   <div class="flex items-center justify-between gap-4">
     <div class="flex items-center gap-3">
       <h1 class="text-2xl font-semibold">{app.name}</h1>
-      {#if app.is_owner}
+      {#if isOwner}
         <Badge variant="secondary">Yours</Badge>
       {/if}
     </div>
-    {#if app.is_owner}
+    {#if isOwner}
       <Button variant="outline" href="/apps/{app.app_id}">Manage</Button>
     {/if}
   </div>

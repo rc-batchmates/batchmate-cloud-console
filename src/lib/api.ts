@@ -75,7 +75,6 @@ export interface CatalogApp extends App {
   owners: Owner[];
   clients: CatalogClient[];
   resources: Resource[];
-  is_owner: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -170,6 +169,10 @@ export function describeOwner(owner: Owner): string {
     return owner.user_id;
   }
   return `${name} ${pronouns ? `(${pronouns})` : ""}`;
+}
+
+export function isOwnedBy(app: { owners: { user_id: string }[] }, userId: string): boolean {
+  return app.owners.some((owner) => owner.user_id === userId);
 }
 
 export function describeUser(user: User): string {

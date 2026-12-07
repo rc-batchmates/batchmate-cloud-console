@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { describeOwner } from "#lib/api.js";
+  import { describeOwner, isOwnedBy } from "#lib/api.js";
   import { Badge } from "#lib/components/ui/badge/index.js";
   import * as Card from "#lib/components/ui/card/index.js";
   import { Input } from "#lib/components/ui/input/index.js";
@@ -48,7 +48,7 @@
             </a>
           </Card.Title>
           <Card.Description><code>{app.slug}</code></Card.Description>
-          {#if app.is_owner}
+          {#if isOwnedBy(app, data.session.user_id)}
             <Card.Action><Badge variant="secondary">Yours</Badge></Card.Action>
           {/if}
         </Card.Header>

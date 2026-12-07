@@ -5,6 +5,7 @@
   import InboxIcon from "@lucide/svelte/icons/inbox";
   import LibraryBigIcon from "@lucide/svelte/icons/library-big";
   import PlusIcon from "@lucide/svelte/icons/plus";
+  import { isOwnedBy } from "#lib/api.js";
   import { Button } from "#lib/components/ui/button/index.js";
   import * as Card from "#lib/components/ui/card/index.js";
   import { plural } from "#lib/utils.js";
@@ -33,7 +34,7 @@
 
   let newestCatalogApp = $derived(
     (data.catalog ?? [])
-      .filter((app) => !app.is_owner)
+      .filter((app) => !isOwnedBy(app, data.session.user_id))
       .toSorted((a, b) => b.created_at.localeCompare(a.created_at))[0],
   );
 </script>
