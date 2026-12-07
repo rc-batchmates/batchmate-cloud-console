@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ExternalLinkIcon from "@lucide/svelte/icons/external-link";
   import { describeOwner } from "#lib/api.js";
   import CopyButton from "#lib/components/copy-button.svelte";
   import { Badge } from "#lib/components/ui/badge/index.js";
@@ -53,6 +54,62 @@
         </ul>
       </dd>
     </dl>
+  </Card.Content>
+</Card.Root>
+
+<Card.Root>
+  <Card.Header>
+    <Card.Title>Apps</Card.Title>
+  </Card.Header>
+  <Card.Content>
+    {#if app.clients.length === 0}
+      <p class="text-sm text-muted-foreground">This project has no apps.</p>
+    {:else}
+      <Table.Root>
+        <Table.Header>
+          <Table.Row>
+            <Table.Head>Name</Table.Head>
+            <Table.Head>Start URL</Table.Head>
+          </Table.Row>
+        </Table.Header>
+        <Table.Body>
+          {#each app.clients as client (client.client_id)}
+            <Table.Row>
+              <Table.Cell>
+                {#if client.start_url}
+                  <a
+                    href={client.start_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="font-medium hover:underline"
+                  >
+                    {client.name}
+                  </a>
+                {:else}
+                  {client.name}
+                {/if}
+              </Table.Cell>
+              <Table.Cell>
+                {#if client.start_url}
+                  <a
+                    href={client.start_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1 hover:underline"
+                  >
+                    <span class="truncate">{client.start_url}</span>
+                    <ExternalLinkIcon class="size-3.5 shrink-0" aria-hidden="true" />
+                    <span class="sr-only">(opens in a new tab)</span>
+                  </a>
+                {:else}
+                  <span class="text-muted-foreground">—</span>
+                {/if}
+              </Table.Cell>
+            </Table.Row>
+          {/each}
+        </Table.Body>
+      </Table.Root>
+    {/if}
   </Card.Content>
 </Card.Root>
 

@@ -26,6 +26,7 @@ export interface Client {
   name: string;
   client_id: string;
   redirect_uris: string[];
+  start_url: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -64,8 +65,15 @@ export interface Owner {
   pronouns: string | null;
 }
 
+export interface CatalogClient {
+  client_id: string;
+  name: string;
+  start_url: string | null;
+}
+
 export interface CatalogApp extends App {
   owners: Owner[];
+  clients: CatalogClient[];
   resources: Resource[];
   is_owner: boolean;
   created_at: string;
@@ -204,7 +212,12 @@ export function deleteAppIdp(appId: string, idpId: string): Promise<void> {
 
 export function createClient(
   appId: string,
-  body: { client_type: ClientType; name: string; redirect_uris: string[] },
+  body: {
+    client_type: ClientType;
+    name: string;
+    redirect_uris: string[];
+    start_url?: string | null;
+  },
 ): Promise<ClientWithSecret> {
   return request(fetch, "POST", `${app(appId)}/clients`, body);
 }
@@ -212,7 +225,7 @@ export function createClient(
 export function updateClient(
   appId: string,
   clientId: string,
-  body: { name?: string; redirect_uris?: string[] },
+  body: { name?: string; redirect_uris?: string[]; start_url?: string | null },
 ): Promise<Client> {
   return request(fetch, "PATCH", `${app(appId)}/clients/${encodeURIComponent(clientId)}`, body);
 }
@@ -290,7 +303,7 @@ export const APPROVAL_POLICIES: {
   },
   {
     value: "auto_approve",
-    label: "No review",
+    label: "Auto-link",
     option: "Link automatically",
     description: "Projects can link to this API with no review.",
   },

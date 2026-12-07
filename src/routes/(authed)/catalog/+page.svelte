@@ -7,7 +7,9 @@
 
   let { data }: PageProps = $props();
 
-  const PREVIEW_COUNT = 3;
+  function count(n: number, singular: string, plural: string): string {
+    return `${n} ${n === 1 ? singular : plural}`;
+  }
 
   let query = $state("");
   let apps = $derived.by(() => {
@@ -50,25 +52,8 @@
             <Card.Action><Badge variant="secondary">Yours</Badge></Card.Action>
           {/if}
         </Card.Header>
-        <Card.Content class="flex-1 text-sm">
-          {#if app.resources.length === 0}
-            <p class="text-muted-foreground">No APIs</p>
-          {:else}
-            <p class="text-muted-foreground">
-              {app.resources.length}
-              {app.resources.length === 1 ? "API" : "APIs"}
-            </p>
-            <ul class="mt-1 space-y-0.5">
-              {#each app.resources.slice(0, PREVIEW_COUNT) as resource (resource.resource_id)}
-                <li class="truncate">{resource.name}</li>
-              {/each}
-              {#if app.resources.length > PREVIEW_COUNT}
-                <li class="text-muted-foreground">
-                  +{app.resources.length - PREVIEW_COUNT} more
-                </li>
-              {/if}
-            </ul>
-          {/if}
+        <Card.Content class="flex-1 text-sm text-muted-foreground">
+          {count(app.clients.length, "app", "apps")} · {count(app.resources.length, "API", "APIs")}
         </Card.Content>
         <Card.Footer class="text-xs text-muted-foreground">
           <span class="truncate">

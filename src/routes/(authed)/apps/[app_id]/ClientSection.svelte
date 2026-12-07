@@ -1,6 +1,7 @@
 <script lang="ts">
   import { invalidate } from "$app/navigation";
   import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
+  import ExternalLinkIcon from "@lucide/svelte/icons/external-link";
   import KeyRoundIcon from "@lucide/svelte/icons/key-round";
   import PencilIcon from "@lucide/svelte/icons/pencil";
   import PlusIcon from "@lucide/svelte/icons/plus";
@@ -18,7 +19,9 @@
     type ClientWithSecret,
   } from "#lib/api.js";
   import { action } from "#lib/action.svelte.js";
-  import ConfirmDialog, { type ConfirmRequest } from "#lib/components/confirm-dialog.svelte";
+  import ConfirmDialog, {
+    type ConfirmRequest,
+  } from "#lib/components/confirm-dialog.svelte";
   import CopyButton from "#lib/components/copy-button.svelte";
   import ErrorAlert from "#lib/components/error-alert.svelte";
   import * as Alert from "#lib/components/ui/alert/index.js";
@@ -46,6 +49,7 @@
   let name = $state("");
   let clientType = $state<ClientType>("confidential");
   let redirectUris = $state<string[]>([]);
+  let startUrl = $state("");
   let confirming = $state<ConfirmRequest | null>(null);
   const save = action();
   const mutate = action();
@@ -57,6 +61,7 @@
     name = "";
     clientType = "confidential";
     redirectUris = [""];
+    startUrl = "";
     editingId = null;
     save.clear();
     open = true;
@@ -65,6 +70,7 @@
   function startEdit(client: Client) {
     name = client.name;
     redirectUris = [...client.redirect_uris];
+    startUrl = client.start_url ?? "";
     editingId = client.client_id;
     save.clear();
     open = true;
@@ -80,16 +86,22 @@
   async function onsubmit(event: SubmitEvent) {
     event.preventDefault();
     const redirect_uris = redirectUris.map((uri) => uri.trim());
+    const start_url = startUrl.trim() || null;
     const target = editingId;
     const saved = await save.run(async () => {
       if (target) {
-        await updateClient(app.app_id, target, { name, redirect_uris });
+        await updateClient(app.app_id, target, {
+          name,
+          redirect_uris,
+          start_url,
+        });
       } else {
         showSecret(
           await createClient(app.app_id, {
             client_type: clientType,
             name,
             redirect_uris,
+            start_url,
           }),
         );
       }
@@ -108,7 +120,9 @@
       action: "Rotate secret",
       confirmText: slugify(client.name) || "rotate",
       onconfirm: async () => {
-        const rotated = await mutate.run(() => rotateClientSecret(app.app_id, client.client_id));
+        const rotated = await mutate.run(() =>
+          rotateClientSecret(app.app_id, client.client_id),
+        );
         if (rotated) {
           showSecret(rotated);
           await invalidate("app:apps");
@@ -156,6 +170,7 @@
             <Table.Head>Name</Table.Head>
             <Table.Head>Type</Table.Head>
             <Table.Head>Client ID</Table.Head>
+            <Table.Head>Start URL</Table.Head>
             <Table.Head class="w-0">
               <span class="sr-only">Actions</span>
             </Table.Head>
@@ -171,8 +186,30 @@
               <Table.Cell>
                 <div class="flex items-center gap-1">
                   <code class="font-mono">{client.client_id}</code>
-                  <CopyButton value={client.client_id} label="Copy client ID for {client.name}" />
+                  <CopyButton
+                    value={client.client_id}
+                    label="Copy client ID for {client.name}"
+                  />
                 </div>
+              </Table.Cell>
+              <Table.Cell class="max-w-64">
+                {#if client.start_url}
+                  <a
+                    href={client.start_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex max-w-full items-center gap-1 hover:underline"
+                  >
+                    <span class="truncate">{client.start_url}</span>
+                    <ExternalLinkIcon
+                      class="size-3.5 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span class="sr-only">(opens in a new tab)</span>
+                  </a>
+                {:else}
+                  <span class="text-muted-foreground">—</span>
+                {/if}
               </Table.Cell>
               <Table.Cell>
                 <div class="flex items-center justify-end gap-1">
@@ -254,7 +291,11 @@
           </Select.Root>
         </div>
       {/if}
-      <div class="grid gap-2" role="group" aria-labelledby="client-redirect-uris">
+      <div
+        class="grid gap-2"
+        role="group"
+        aria-labelledby="client-redirect-uris"
+      >
         <Label id="client-redirect-uris">Redirect URIs</Label>
         {#each redirectUris as _, i (i)}
           <div class="flex gap-2">
@@ -284,6 +325,23 @@
           <PlusIcon /> Add redirect URI
         </Button>
       </div>
+      <div class="grid gap-2">
+        <Label for="client-start-url">
+          Start URL <span class="text-muted-foreground">(optional)</span>
+        </Label>
+        <Input
+          id="client-start-url"
+          type="url"
+          bind:value={startUrl}
+          maxlength={2048}
+          placeholder="https://example.com"
+          aria-describedby="client-start-url-hint"
+        />
+        <p id="client-start-url-hint" class="text-xs text-muted-foreground">
+          Where to find this app (e.g. homepage, app store link). Displayed in
+          the Project Catalog.
+        </p>
+      </div>
       <ErrorAlert error={save.error} />
       <Dialog.Footer>
         <Button variant="outline" onclick={() => (open = false)}>Cancel</Button>
@@ -304,7 +362,12 @@
       <div class="grid gap-2">
         <Label for="revealed-client-id">Client ID</Label>
         <div class="flex gap-2">
-          <Input id="revealed-client-id" class="font-mono" readonly value={revealed.client_id} />
+          <Input
+            id="revealed-client-id"
+            class="font-mono"
+            readonly
+            value={revealed.client_id}
+          />
           <CopyButton
             value={revealed.client_id}
             label="Copy client ID"
@@ -330,9 +393,14 @@
           />
         </div>
       </div>
-      <Alert.Root variant="destructive" class="border-destructive/50 bg-destructive/10">
+      <Alert.Root
+        variant="destructive"
+        class="border-destructive/50 bg-destructive/10"
+      >
         <TriangleAlertIcon />
-        <Alert.Description>Copy this secret now. It won't be shown again.</Alert.Description>
+        <Alert.Description>
+          Copy this secret now. It won't be shown again.
+        </Alert.Description>
       </Alert.Root>
       <Dialog.Footer>
         <Button onclick={() => (secretOpen = false)}>Done</Button>
