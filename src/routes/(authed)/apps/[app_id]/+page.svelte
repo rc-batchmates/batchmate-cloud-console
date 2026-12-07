@@ -27,6 +27,7 @@
   import AccessGrantSection from "./AccessGrantSection.svelte";
   import ClientSection from "./ClientSection.svelte";
   import IdpSection from "./IdpSection.svelte";
+  import LinkedApiSection from "./LinkedApiSection.svelte";
   import OwnerSection from "./OwnerSection.svelte";
   import ResourceSection from "./ResourceSection.svelte";
   import type { PageProps } from "./$types";
@@ -43,6 +44,7 @@
   let slugTaken = $state(false);
   let slugInput = $state<HTMLInputElement | null>(null);
   let confirming = $state<ConfirmRequest | null>(null);
+  let accessGrants = $state<AccessGrantSection | null>(null);
   const save = action();
   const remove = action();
 
@@ -127,7 +129,9 @@
 <div class="space-y-2">
   <nav aria-label="Breadcrumb">
     <ol class="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
-      <li><a href="/apps" class="hover:text-foreground hover:underline">My Projects</a></li>
+      <li>
+        <a href="/apps" class="hover:text-foreground hover:underline"> My Projects </a>
+      </li>
       <li aria-hidden="true">/</li>
       <li aria-current="page" class="truncate text-foreground">{app.name}</li>
     </ol>
@@ -207,9 +211,20 @@
   <Tabs.Content value="authentication" class="space-y-6 pt-4">
     <IdpSection {app} idps={data.idps} />
   </Tabs.Content>
-  <Tabs.Content value="resources" class="space-y-6 pt-4">
-    <ResourceSection {app} grants={data.grants} />
-    <AccessGrantSection {app} grants={data.grants} apps={data.catalog} />
+  <Tabs.Content value="resources" class="space-y-8 pt-4">
+    <section class="space-y-4" aria-labelledby="own-apis-heading">
+      <h2 id="own-apis-heading" class="text-lg font-semibold">This project's APIs</h2>
+      <ResourceSection
+        {app}
+        grants={data.grants}
+        onlink={(resourceId) => accessGrants?.linkThisProject(resourceId)}
+      />
+      <AccessGrantSection bind:this={accessGrants} {app} grants={data.grants} apps={data.catalog} />
+    </section>
+    <section class="space-y-4" aria-labelledby="other-apis-heading">
+      <h2 id="other-apis-heading" class="text-lg font-semibold">Other projects' APIs</h2>
+      <LinkedApiSection {app} grants={data.heldGrants} />
+    </section>
   </Tabs.Content>
   <Tabs.Content value="collaborators" class="space-y-6 pt-4">
     <OwnerSection {app} invites={data.invites} currentUserId={data.session.user_id} />

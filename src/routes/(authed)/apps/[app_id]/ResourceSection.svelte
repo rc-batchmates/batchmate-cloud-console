@@ -12,12 +12,13 @@
     deleteResource,
     updateResource,
     type AccessGrant,
-    type AccessType,
     type AppListItem,
     type Resource,
   } from "#lib/api.js";
   import { action } from "#lib/action.svelte.js";
-  import ConfirmDialog, { type ConfirmRequest } from "#lib/components/confirm-dialog.svelte";
+  import ConfirmDialog, {
+    type ConfirmRequest,
+  } from "#lib/components/confirm-dialog.svelte";
   import CopyButton from "#lib/components/copy-button.svelte";
   import ErrorAlert from "#lib/components/error-alert.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
@@ -31,9 +32,24 @@
   import AccessRuleDialog from "./AccessRuleDialog.svelte";
   import AccessRuleSummary from "./AccessRuleSummary.svelte";
   import AccessPresetFields from "./AccessPresetFields.svelte";
-  import { AUDIENCES, defaultAnswers, type PresetAnswers } from "./access-rules.js";
+  import OwnAccessHint from "./OwnAccessHint.svelte";
+  import {
+    AUDIENCES,
+    defaultAnswers,
+    type Audience,
+    type PresetAnswers,
+  } from "./access-rules.js";
 
-  let { app, grants }: { app: AppListItem; grants: AccessGrant[] } = $props();
+  let {
+    app,
+    grants,
+    onlink,
+  }: {
+    app: AppListItem;
+    grants: AccessGrant[];
+    /** Opens the link dialog for this project and one of its APIs. */
+    onlink: (resourceId: string) => void;
+  } = $props();
 
   let accessRules = $state<AccessRuleDialog | null>(null);
 
@@ -45,9 +61,9 @@
   // Who can use a new API.
   let answers = $state<PresetAnswers>(defaultAnswers());
   // Set once a new API exists but some of its access couldn't be set up.
-  // Submitting again then retries only the access types not in `accessDone`.
+  // Submitting again then retries only the steps not in `accessDone`.
   let created = $state<Resource | null>(null);
-  let accessDone = $state<AccessType[]>([]);
+  let accessDone = $state<string[]>([]);
   let confirming = $state<ConfirmRequest | null>(null);
   const save = action();
   const remove = action();
@@ -59,7 +75,8 @@
     name = "";
     uri = "";
     editingId = null;
-    answers = defaultAnswers();
+    // A new API is linked to this project by default, for all apps.
+    answers = { ...defaultAnswers(), self: true, selfAudience: "any" };
     created = null;
     accessDone = [];
     save.clear();
@@ -76,26 +93,52 @@
   }
 
   async function setUpAccess(resourceId: string) {
-    const { access, audience, approval } = answers;
-    if (access === "granted") {
-      return;
-    }
-    const types = AUDIENCES.find((a) => a.value === audience)?.types ?? [];
-    const missing = types.filter((t) => !accessDone.includes(t));
-    const results = await Promise.allSettled(
-      missing.map(async (access_type) => {
+    const { access, audience, approval, self, selfAudience } = answers;
+    const typesFor = (a: Audience | "") =>
+      AUDIENCES.find((x) => x.value === a)?.types ?? [];
+    // Each step is keyed by what it creates, so a retry skips the ones already done.
+    const steps: { key: string; run: () => Promise<unknown> }[] = [];
+    if (access !== "granted") {
+      for (const access_type of typesFor(audience)) {
         const target = { resource_id: resourceId, access_type };
-        await (access === "all"
-          ? createAccessGrant({ any_app: true, ...target })
-          : createResourcePolicy({ ...target, approval }));
-        accessDone.push(access_type);
-      }),
+        steps.push({
+          key: `${access}:${access_type}`,
+          run: () =>
+            access === "all"
+              ? createAccessGrant({ any_app: true, ...target })
+              : createResourcePolicy({ ...target, approval }),
+        });
+      }
+    }
+    // All projects already includes this project.
+    if (self && access !== "all") {
+      for (const access_type of typesFor(selfAudience)) {
+        steps.push({
+          key: `self:${access_type}`,
+          run: () =>
+            createAccessGrant({
+              app_id: app.app_id,
+              resource_id: resourceId,
+              access_type,
+            }),
+        });
+      }
+    }
+    const results = await Promise.allSettled(
+      steps
+        .filter((s) => !accessDone.includes(s.key))
+        .map(async (s) => {
+          await s.run();
+          accessDone.push(s.key);
+        }),
     );
     const failure = results.find((r) => r.status === "rejected");
     if (failure) {
       const { reason } = failure;
       const message = reason instanceof Error ? reason.message : String(reason);
-      throw new Error(`The API was added, but its access wasn't fully set up. ${message}`);
+      throw new Error(
+        `The API was added, but its access wasn't fully set up. ${message}`,
+      );
     }
   }
 
@@ -106,7 +149,8 @@
       if (target) {
         return updateResource(app.app_id, target, { name, uri });
       }
-      const resource = created ?? (await createResource(app.app_id, { name, uri }));
+      const resource =
+        created ?? (await createResource(app.app_id, { name, uri }));
       try {
         await setUpAccess(resource.resource_id);
       } catch (e) {
@@ -146,8 +190,16 @@
 <Card.Root>
   <Card.Header>
     <Card.Title>APIs</Card.Title>
+    <Card.Description>
+      APIs this project offers to other projects.
+    </Card.Description>
     <Card.Action>
-      <Button variant="outline" size="sm" disabled={save.pending} onclick={startCreate}>
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={save.pending}
+        onclick={startCreate}
+      >
         <PlusIcon data-icon="inline-start" />Add API
       </Button>
     </Card.Action>
@@ -171,12 +223,18 @@
           {#each app.resources as resource (resource.resource_id)}
             <Table.Row>
               <Table.Cell>
-                <div>{resource.name}</div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  {resource.name}
+                  <OwnAccessHint {app} {resource} {grants} {onlink} />
+                </div>
                 <div class="flex items-center gap-1">
                   <code class="font-mono text-xs text-muted-foreground">
                     {resource.uri}
                   </code>
-                  <CopyButton value={resource.uri} label="Copy URI for {resource.name}" />
+                  <CopyButton
+                    value={resource.uri}
+                    label="Copy URI for {resource.name}"
+                  />
                 </div>
               </Table.Cell>
               <Table.Cell>
@@ -245,7 +303,13 @@
       </Dialog.Header>
       <div class="grid gap-2">
         <Label for="resource-title">Name</Label>
-        <Input id="resource-title" bind:value={name} required maxlength={200} disabled={locked} />
+        <Input
+          id="resource-title"
+          bind:value={name}
+          required
+          maxlength={200}
+          disabled={locked}
+        />
       </div>
       <div class="grid gap-2">
         <Label for="resource-uri">URI</Label>
@@ -272,6 +336,11 @@
   </Dialog.Content>
 </Dialog.Root>
 
-<AccessRuleDialog bind:this={accessRules} resources={app.resources} {grants} />
+<AccessRuleDialog
+  bind:this={accessRules}
+  appId={app.app_id}
+  resources={app.resources}
+  {grants}
+/>
 
 <ConfirmDialog bind:request={confirming} />

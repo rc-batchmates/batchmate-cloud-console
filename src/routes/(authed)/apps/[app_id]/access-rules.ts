@@ -3,7 +3,9 @@ import {
   APPROVAL_POLICIES,
   type AccessGrant,
   type AccessType,
+  type AppListItem,
   type ApprovalPolicy,
+  type ClientType,
   type Resource,
 } from "#lib/api.js";
 
@@ -86,18 +88,32 @@ export const ACCESS_MODES: {
   },
 ];
 
-/** Answers to the preset questions. `access` is "" when the current rules don't fit a preset. */
+/**
+ * Answers to the preset questions. `access` is "" when the current rules don't fit a preset.
+ * `self` is whether the API's own project is linked to it, for `selfAudience`; that is "" when the
+ * project's links don't match an audience.
+ */
 export interface PresetAnswers {
   access: AccessMode | "";
   audience: Audience;
   approval: ApprovalPolicy;
+  self: boolean;
+  selfAudience: Audience | "";
 }
 
 export const defaultAnswers = (): PresetAnswers => ({
   access: "granted",
   audience: "any",
   approval: "require_approval",
+  self: false,
+  selfAudience: "any",
 });
+
+/** The audience matching a project's links to its own API, or "" when none does. */
+export function selfAudienceFor(types: AccessType[]): Audience | "" {
+  const audience = types.length > 0 ? audienceFor(types) : null;
+  return audience && audience !== "nobody" ? audience : "";
+}
 
 /** A preset. Null fields are ones its access mode doesn't use. */
 export interface Preset {
@@ -182,6 +198,40 @@ export function openTypesFor(resource: Resource, grants: AccessGrant[]): AccessT
   return grants
     .filter((g) => g.any_app && g.resource.resource_id === resource.resource_id)
     .map((g) => g.access_type);
+}
+
+/** The grants an API's own project holds on it. */
+export function selfGrantsFor(resource: Resource, grants: AccessGrant[]): AccessGrant[] {
+  return grants.filter(
+    (g) =>
+      g.resource.resource_id === resource.resource_id && g.app?.app_id === g.resource_app.app_id,
+  );
+}
+
+/** The access type an app of each client type needs to call an API as a signed-in user. */
+const CLIENT_ACCESS: Record<ClientType, AccessType> = {
+  confidential: "authenticated",
+  public: "public",
+};
+
+/**
+ * The access types a project's own apps need on one of its APIs but aren't granted, either to the
+ * project or to all projects. Empty when the project has no apps.
+ */
+export function missingOwnAccess(
+  app: AppListItem,
+  resource: Resource,
+  grants: AccessGrant[],
+): AccessType[] {
+  const needed = new Set(app.clients.map((c) => CLIENT_ACCESS[c.client_type]));
+  const granted = grants
+    .filter(
+      (g) =>
+        g.resource.resource_id === resource.resource_id &&
+        (g.any_app || g.app?.app_id === app.app_id),
+    )
+    .map((g) => g.access_type);
+  return [...needed].filter((t) => !granted.includes(t)).sort((a, b) => order(a) - order(b));
 }
 
 /** Describes access granted to all projects, or null when it doesn't match a preset. */

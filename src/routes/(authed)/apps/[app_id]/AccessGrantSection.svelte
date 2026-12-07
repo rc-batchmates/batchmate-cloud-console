@@ -33,11 +33,11 @@
     AUDIENCES,
     GRANT_AUDIENCES,
     PRESET_TYPES,
-    accessTypeLabel,
     accessTypeOrder,
     audienceFor,
     type Audience,
   } from "./access-rules.js";
+  import GrantAccessSummary from "./GrantAccessSummary.svelte";
   import OptionRadioGroup from "./OptionRadioGroup.svelte";
 
   /** Stands in for an app ID when the grant is to all projects. */
@@ -120,7 +120,12 @@
   }
 
   let allProjects = $derived(grantAppId === ALL_PROJECTS);
-  let selectedApp = $derived(apps.find((a) => a.app_id === grantAppId));
+  let thisProject = $derived(grantAppId === app.app_id);
+  let selectedApp = $derived<App | undefined>(
+    thisProject ? app : apps.find((a) => a.app_id === grantAppId),
+  );
+  // This project has its own entry at the top of the picker.
+  let otherApps = $derived(apps.filter((a) => a.app_id !== app.app_id));
   let selectedResource = $derived(
     app.resources.find((r) => r.resource_id === resourceId),
   );
@@ -164,6 +169,21 @@
     mode = modeFor(selected);
     save.clear();
     open = true;
+  }
+
+  /**
+   * Opens the dialog to link this project to one of its own APIs, with the preset that covers its
+   * apps chosen: all apps if any are public clients, otherwise only apps with a server.
+   */
+  export function linkThisProject(resource_id: string) {
+    startCreate();
+    grantAppId = app.app_id;
+    resourceId = resource_id;
+    syncSelected();
+    pickAudience(
+      app.clients.some((c) => c.client_type === "public") ? "any" : "server",
+    );
+    mode = "presets";
   }
 
   function pickResource(id: string) {
@@ -259,38 +279,11 @@
   }
 </script>
 
-{#snippet grantBadge(grant: AccessGrant)}
-  <Badge
-    variant="secondary"
-    title={`Added ${new Date(grant.created_at).toLocaleString()}`}
-  >
-    {accessTypeLabel(grant.access_type)}
-  </Badge>
-{/snippet}
-
-{#snippet accessSummary(group: GrantGroup)}
-  {@const groupAudience = audienceFor(group.grants.map((g) => g.access_type))}
-  {@const label = GRANT_AUDIENCES.find((a) => a.value === groupAudience)?.label}
-  {@const autonomous = group.grants.find((g) => g.access_type === "autonomous")}
-  <div class="flex flex-wrap items-center gap-1">
-    {#if label}
-      <span class="mr-1">{label}</span>
-      {#if autonomous}
-        {@render grantBadge(autonomous)}
-      {/if}
-    {:else}
-      {#each group.grants as grant (grant.grant_id)}
-        {@render grantBadge(grant)}
-      {/each}
-    {/if}
-  </div>
-{/snippet}
-
 <Card.Root>
   <Card.Header>
     <Card.Title>Linked projects</Card.Title>
     <Card.Description>
-      Projects you've linked to this project's APIs.
+      Projects that can use this project's APIs.
     </Card.Description>
     <Card.Action>
       <Button
@@ -328,7 +321,12 @@
             <Table.Row>
               <Table.Cell>
                 {#if group.app}
-                  <div>{group.app.name}</div>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    {group.app.name}
+                    {#if group.app.app_id === app.app_id}
+                      <Badge variant="outline">This project</Badge>
+                    {/if}
+                  </div>
                   <code class="block font-mono text-xs text-muted-foreground">
                     {group.app.slug}
                   </code>
@@ -343,7 +341,7 @@
                 </code>
               </Table.Cell>
               <Table.Cell>
-                {@render accessSummary(group)}
+                <GrantAccessSummary grants={group.grants} />
               </Table.Cell>
               <Table.Cell>
                 <div class="flex items-center justify-end gap-1">
@@ -394,8 +392,12 @@
         <Dialog.Title>
           {#if editing && allProjects}
             Edit all projects' access
+          {:else if editing && thisProject}
+            Edit this project's access
           {:else if editing && selectedApp}
             Edit {selectedApp.name}'s access
+          {:else if thisProject}
+            Link this project
           {:else}
             Link a project
           {/if}
@@ -435,6 +437,9 @@
                 >
                   {#if allProjects}
                     All projects
+                  {:else if thisProject}
+                    This project
+                    <span class="text-muted-foreground">{app.name}</span>
                   {:else}
                     {selectedApp
                       ? describeApp(selectedApp)
@@ -465,7 +470,16 @@
                   >
                     All projects
                   </Command.Item>
-                  {#each apps as a (a.app_id)}
+                  <Command.Item
+                    value={app.app_id}
+                    keywords={["This project", app.name, app.slug]}
+                    data-checked={thisProject}
+                    onSelect={() => pickApp(app.app_id)}
+                  >
+                    This project
+                    <span class="text-muted-foreground">{app.name}</span>
+                  </Command.Item>
+                  {#each otherApps as a (a.app_id)}
                     <Command.Item
                       value={a.app_id}
                       keywords={[a.name, a.slug]}

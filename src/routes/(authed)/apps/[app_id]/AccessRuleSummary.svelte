@@ -2,7 +2,10 @@
   import type { AccessGrant, Resource, ResourcePolicy } from "#lib/api.js";
   import { Badge } from "#lib/components/ui/badge/index.js";
   import {
+    AUDIENCES,
     accessTypeLabel,
+    selfAudienceFor,
+    selfGrantsFor,
     approvalLabel,
     openTypesFor,
     sortedPolicies,
@@ -19,6 +22,17 @@
   // Rules that still matter: the access types not already open to all projects.
   let remaining = $derived(policies.filter((p) => !openTypes.includes(p.access_type)));
   let autonomous = $derived(policies.find((p) => p.access_type === "autonomous"));
+  // What this project is linked to its own API for: an audience, or the types when none matches.
+  let selfLabel = $derived.by(() => {
+    const types = selfGrantsFor(resource, grants).map((g) => g.access_type);
+    if (types.length === 0) {
+      return undefined;
+    }
+    const audience = selfAudienceFor(types);
+    return audience
+      ? AUDIENCES.find((a) => a.value === audience)?.label
+      : types.map(accessTypeLabel).join(", ");
+  });
 </script>
 
 {#snippet pill(policy: ResourcePolicy)}
@@ -56,5 +70,11 @@
     {#each policies as policy (policy.policy_id)}
       {@render pill(policy)}
     {/each}
+  </div>
+{/if}
+<!-- Access open to all projects already includes this project. -->
+{#if selfLabel && !openSummary}
+  <div class="mt-1">
+    <Badge variant="outline">This project · {selfLabel}</Badge>
   </div>
 {/if}

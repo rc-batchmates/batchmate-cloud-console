@@ -23,21 +23,31 @@
     AUDIENCES,
     CHOICES,
     PRESET_TYPES,
+    accessTypeLabel,
     choiceLabel,
     choicesFor,
     defaultAnswers,
     emptyChoices,
     presetFor,
+    selfAudienceFor,
+    selfGrantsFor,
+    type Audience,
     type Choices,
     type PresetAnswers,
     type RuleChoice,
   } from "./access-rules.js";
 
-  let { resources, grants }: { resources: Resource[]; grants: AccessGrant[] } = $props();
+  let {
+    appId,
+    resources,
+    grants,
+  }: { appId: string; resources: Resource[]; grants: AccessGrant[] } = $props();
 
   let open = $state(false);
   let resourceId = $state<string | null>(null);
   let choices = $state<Choices>(emptyChoices());
+  // The signed-in access types this project should be linked to its own API for.
+  let selfTypes = $state<AccessType[]>([]);
   // Answers to keep while a preset that doesn't use them is selected.
   let answers = $state<PresetAnswers>(defaultAnswers());
   // Whether the presets or the per-type custom rules are shown.
@@ -47,15 +57,35 @@
   // Read live, so retrying after a partial failure only sends what's left.
   let resource = $derived(resources.find((r) => r.resource_id === resourceId));
   let current = $derived(choicesFor(resource, grants));
+  // Links from this project to the API. Presets only manage the signed-in types.
+  let currentSelf = $derived(
+    resource
+      ? selfGrantsFor(resource, grants).filter((g) => PRESET_TYPES.includes(g.access_type))
+      : [],
+  );
   let preset = $derived(presetFor(choices));
   let presetAnswers = $derived<PresetAnswers>({
     access: preset?.access ?? "",
     audience: preset?.audience ?? answers.audience,
     approval: preset?.approval ?? answers.approval,
+    self: selfTypes.length > 0,
+    // Keep the last picked audience while unchecked, so checking again restores it.
+    selfAudience: selfTypes.length > 0 ? selfAudienceFor(selfTypes) : answers.selfAudience,
   });
 
   let changedTypes = $derived(
     ACCESS_TYPES.map((t) => t.value).filter((t) => choices[t] !== current[t]),
+  );
+  // All projects already includes this project, so its links are left as they are.
+  let effectiveSelf = $derived(
+    preset?.access === "all" ? currentSelf.map((g) => g.access_type) : selfTypes,
+  );
+  let selfToAdd = $derived(
+    effectiveSelf.filter((t) => !currentSelf.some((g) => g.access_type === t)),
+  );
+  let selfToRemove = $derived(currentSelf.filter((g) => !effectiveSelf.includes(g.access_type)));
+  let changed = $derived(
+    changedTypes.length > 0 || selfToAdd.length > 0 || selfToRemove.length > 0,
   );
   let closing = $derived(changedTypes.some((t) => current[t] === "all"));
 
@@ -63,26 +93,43 @@
   export function edit(target: Resource) {
     resourceId = target.resource_id;
     choices = choicesFor(target, grants);
+    selfTypes = currentSelf.map((g) => g.access_type);
     const loaded = presetFor(choices);
     const defaults = defaultAnswers();
     answers = {
       access: loaded?.access ?? "",
       audience: loaded?.audience ?? defaults.audience,
       approval: loaded?.approval ?? defaults.approval,
+      self: selfTypes.length > 0,
+      selfAudience: selfAudienceFor(selfTypes) || defaults.selfAudience,
     };
     mode = loaded === null ? "custom" : "presets";
     save.clear();
     open = true;
   }
 
+  const typesFor = (audience: Audience | "") =>
+    AUDIENCES.find((a) => a.value === audience)?.types ?? [];
+
   function pickAnswers(next: PresetAnswers) {
+    const prev = presetAnswers;
     answers = next;
-    const types = AUDIENCES.find((a) => a.value === next.audience)?.types ?? [];
-    const choice: RuleChoice =
-      next.access === "all" ? "all" : next.access === "request" ? next.approval : "none";
-    // Presets leave autonomous access as it is.
-    for (const t of PRESET_TYPES) {
-      choices[t] = types.includes(t) ? choice : "none";
+    // Only rewrite the part that changed, so checking the box keeps rules that fit no preset.
+    if (
+      next.access !== prev.access ||
+      next.audience !== prev.audience ||
+      next.approval !== prev.approval
+    ) {
+      const types = typesFor(next.audience);
+      const choice: RuleChoice =
+        next.access === "all" ? "all" : next.access === "request" ? next.approval : "none";
+      // Presets leave autonomous access as it is.
+      for (const t of PRESET_TYPES) {
+        choices[t] = types.includes(t) ? choice : "none";
+      }
+    }
+    if (next.self !== prev.self || next.selfAudience !== prev.selfAudience) {
+      selfTypes = next.self ? typesFor(next.selfAudience) : [];
     }
   }
 
@@ -126,11 +173,17 @@
       type,
       choice: choices[type],
     }));
+    const adds = selfToAdd;
+    const removes = selfToRemove;
     const saved = await save.run(async () => {
       // Let every change finish, so the refresh below shows the real state.
-      const results = await Promise.allSettled(
-        changes.map(({ type, choice }) => applyChoice(target, type, choice)),
-      );
+      const results = await Promise.allSettled([
+        ...changes.map(({ type, choice }) => applyChoice(target, type, choice)),
+        ...adds.map((access_type) =>
+          createAccessGrant({ app_id: appId, resource_id: target.resource_id, access_type }),
+        ),
+        ...removes.map((g) => deleteAccessGrant(g.grant_id)),
+      ]);
       await invalidate("app:apps");
       const failure = results.find((r) => r.status === "rejected");
       if (failure) {
@@ -202,10 +255,19 @@
           will lose it.
         </p>
       {/if}
+      {#if selfToRemove.length > 0}
+        <p class="text-sm text-muted-foreground">
+          This project's link to this API will be removed for
+          {selfToRemove
+            .map((g) => accessTypeLabel(g.access_type))
+            .join(" and ")
+            .toLowerCase()}.
+        </p>
+      {/if}
       <ErrorAlert error={save.error} />
       <Dialog.Footer>
         <Button variant="outline" onclick={() => (open = false)}>Cancel</Button>
-        <Button type="submit" disabled={save.pending || changedTypes.length === 0}>Save</Button>
+        <Button type="submit" disabled={save.pending || !changed}>Save</Button>
       </Dialog.Footer>
     </form>
   </Dialog.Content>
