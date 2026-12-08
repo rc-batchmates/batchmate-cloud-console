@@ -1,16 +1,30 @@
 <script lang="ts">
   import ExternalLinkIcon from "@lucide/svelte/icons/external-link";
-  import { describeOwner, isOwnedBy } from "#lib/api.js";
+  import InfoIcon from "@lucide/svelte/icons/info";
+  import * as HoverCard from "#lib/components/ui/hover-card/index.js";
+  import { describeOwner, isOwnedBy, type CatalogResource } from "#lib/api.js";
   import CopyButton from "#lib/components/copy-button.svelte";
   import { Badge } from "#lib/components/ui/badge/index.js";
   import { Button } from "#lib/components/ui/button/index.js";
   import * as Card from "#lib/components/ui/card/index.js";
   import * as Table from "#lib/components/ui/table/index.js";
+  import {
+    accessTypeLabel,
+    accessTypeOrder,
+    summarizeOpen,
+  } from "../../../apps/[app_id]/access-rules.js";
   import type { PageProps } from "./$types";
 
   let { data }: PageProps = $props();
   let app = $derived(data.app);
   let isOwner = $derived(isOwnedBy(app, data.session.user_id));
+
+  /** The access types on an API granted to all projects, in ACCESS_TYPES order. */
+  const openTypes = (resource: CatalogResource) =>
+    resource.access_grants
+      .filter((g) => g.any_app)
+      .map((g) => g.access_type)
+      .sort((a, b) => accessTypeOrder(a) - accessTypeOrder(b));
 </script>
 
 <svelte:head>
@@ -127,10 +141,13 @@
           <Table.Row>
             <Table.Head>Name</Table.Head>
             <Table.Head>API URI</Table.Head>
+            <Table.Head>Access</Table.Head>
           </Table.Row>
         </Table.Header>
         <Table.Body>
           {#each app.resources as resource (resource.resource_id)}
+            {@const types = openTypes(resource)}
+            {@const summary = summarizeOpen(types)}
             <Table.Row>
               <Table.Cell>{resource.name}</Table.Cell>
               <Table.Cell>
@@ -138,6 +155,39 @@
                   <code class="font-mono">{resource.uri}</code>
                   <CopyButton value={resource.uri} label="Copy URI for {resource.name}" />
                 </div>
+              </Table.Cell>
+              <Table.Cell class="whitespace-normal">
+                {#if types.length > 0}
+                  <div class="flex flex-wrap items-center gap-1">
+                    {#if summary}
+                      <span class="mr-1">{summary}</span>
+                    {/if}
+                    {#each types.filter((t) => !summary || t === "autonomous") as type (type)}
+                      <Badge variant="secondary">{accessTypeLabel(type)}</Badge>
+                    {/each}
+                  </div>
+                {:else}
+                  <div class="flex items-center gap-1 text-muted-foreground">
+                    Only linked projects
+                    <HoverCard.Root>
+                      <HoverCard.Trigger>
+                        {#snippet child({ props })}
+                          <button
+                            {...props}
+                            type="button"
+                            class="inline-flex rounded-sm p-0.5 hover:text-foreground"
+                            aria-label="How to get access to {resource.name}"
+                          >
+                            <InfoIcon class="size-3.5" aria-hidden="true" />
+                          </button>
+                        {/snippet}
+                      </HoverCard.Trigger>
+                      <HoverCard.Content align="start">
+                        To use this API, reach out to the project's collaborators on Zulip.
+                      </HoverCard.Content>
+                    </HoverCard.Root>
+                  </div>
+                {/if}
               </Table.Cell>
             </Table.Row>
           {/each}

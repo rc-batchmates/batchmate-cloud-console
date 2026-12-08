@@ -60,7 +60,7 @@
     confirming = {
       title: `Unlink ${entry.resource.name} from ${app.name}?`,
       description:
-        "This project will lose the access it has through this link. It may need to request access again, depending on the API's access policy.",
+        "This project will lose the access it has through this link. It keeps access only if the API is open to all projects.",
       action: "Unlink",
       onconfirm: async () => {
         await remove.run(async () => {
@@ -87,75 +87,66 @@
   </Card.Header>
   <Card.Content class="space-y-4">
     <ErrorAlert error={remove.error} />
-    {#if linked.length === 0}
-      <p class="text-sm text-muted-foreground">
-        This project isn't linked to any other projects' APIs. Find APIs in the
-        <a href="/catalog" class="underline hover:text-foreground">
-          Project Catalog
-        </a>.
-      </p>
-    {:else}
-      <Table.Root>
-        <Table.Header>
+    <Table.Root>
+      <Table.Header>
+        <Table.Row>
+          <Table.Head>Project</Table.Head>
+          <Table.Head>API</Table.Head>
+          <Table.Head>Access</Table.Head>
+          <Table.Head class="w-0">
+            <span class="sr-only">Actions</span>
+          </Table.Head>
+        </Table.Row>
+      </Table.Header>
+      <Table.Body>
+        {#each linked as entry (entry.resource.resource_id)}
           <Table.Row>
-            <Table.Head>API</Table.Head>
-            <Table.Head>Project</Table.Head>
-            <Table.Head>Access</Table.Head>
-            <Table.Head class="w-0">
-              <span class="sr-only">Actions</span>
-            </Table.Head>
-          </Table.Row>
-        </Table.Header>
-        <Table.Body>
-          {#each linked as entry (entry.resource.resource_id)}
-            <Table.Row>
-              <Table.Cell>
-                <div>{entry.resource.name}</div>
-                <div class="flex items-center gap-1">
-                  <code class="font-mono text-xs text-muted-foreground">
-                    {entry.resource.uri}
-                  </code>
-                  <CopyButton
-                    value={entry.resource.uri}
-                    label="Copy URI for {entry.resource.name}"
-                  />
-                </div>
-              </Table.Cell>
-              <Table.Cell>
-                <a
-                  href="/catalog/apps/{encodeURIComponent(
-                    entry.resourceApp.slug,
-                  )}"
-                  class="hover:underline"
-                >
-                  {entry.resourceApp.name}
-                </a>
-                <code class="block font-mono text-xs text-muted-foreground">
-                  {entry.resourceApp.slug}
+            <Table.Cell>
+              <a
+                href="/catalog/apps/{encodeURIComponent(
+                  entry.resourceApp.slug,
+                )}"
+                class="hover:underline"
+              >
+                {entry.resourceApp.name}
+              </a>
+              <code class="block font-mono text-xs text-muted-foreground">
+                {entry.resourceApp.slug}
+              </code>
+            </Table.Cell>
+            <Table.Cell>
+              <div>{entry.resource.name}</div>
+              <div class="flex items-center gap-1">
+                <code class="font-mono text-xs text-muted-foreground">
+                  {entry.resource.uri}
                 </code>
-              </Table.Cell>
-              <Table.Cell>
-                <GrantAccessSummary grants={entry.grants} />
-              </Table.Cell>
-              <Table.Cell>
-                <div class="flex items-center justify-end gap-1">
-                  <Button
-                    variant="ghost-destructive"
-                    size="icon-sm"
-                    aria-label="Unlink {entry.resource.name}"
-                    title="Unlink"
-                    disabled={remove.pending}
-                    onclick={() => onUnlink(entry)}
-                  >
-                    <UnlinkIcon />
-                  </Button>
-                </div>
-              </Table.Cell>
-            </Table.Row>
-          {/each}
-        </Table.Body>
-      </Table.Root>
-    {/if}
+                <CopyButton
+                  value={entry.resource.uri}
+                  label="Copy URI for {entry.resource.name}"
+                />
+              </div>
+            </Table.Cell>
+            <Table.Cell>
+              <GrantAccessSummary grants={entry.grants} />
+            </Table.Cell>
+            <Table.Cell>
+              <div class="flex items-center justify-end gap-1">
+                <Button
+                  variant="ghost-destructive"
+                  size="icon-sm"
+                  aria-label="Unlink {entry.resource.name}"
+                  title="Unlink"
+                  disabled={remove.pending}
+                  onclick={() => onUnlink(entry)}
+                >
+                  <UnlinkIcon />
+                </Button>
+              </div>
+            </Table.Cell>
+          </Table.Row>
+        {/each}
+      </Table.Body>
+    </Table.Root>
   </Card.Content>
 </Card.Root>
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { goto, invalidate, replaceState } from "$app/navigation";
+  import { goto, invalidate, snapshot } from "$app/navigation";
   import { page } from "$app/state";
   import EllipsisIcon from "@lucide/svelte/icons/ellipsis";
   import PencilIcon from "@lucide/svelte/icons/pencil";
@@ -13,7 +13,9 @@
     updateApp,
   } from "#lib/api.js";
   import { action } from "#lib/action.svelte.js";
-  import ConfirmDialog, { type ConfirmRequest } from "#lib/components/confirm-dialog.svelte";
+  import ConfirmDialog, {
+    type ConfirmRequest,
+  } from "#lib/components/confirm-dialog.svelte";
   import CopyButton from "#lib/components/copy-button.svelte";
   import ErrorAlert from "#lib/components/error-alert.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
@@ -65,13 +67,34 @@
     const list = tabList.getBoundingClientRect();
     const rect = active.getBoundingClientRect();
     if (rect.left < list.left) tabList.scrollLeft += rect.left - list.left;
-    else if (rect.right > list.right) tabList.scrollLeft += rect.right - list.right;
+    else if (rect.right > list.right)
+      tabList.scrollLeft += rect.right - list.right;
+  });
+
+  // Going back to this page loads its URL from before the tab changed (the ?tab= update is shallow),
+  // so restore the tab from a snapshot of the history entry. A new entry, such as another app's
+  // page reusing this component, starts from its own URL.
+  snapshot<string>({
+    id: "app-tab",
+    capture: () => tab,
+    restore: (value) => {
+      // The history entry's address already has the matching ?tab=.
+      if (TABS.includes(value)) {
+        tab = value;
+      }
+    },
+    // Also runs after every shallow replace (tab change), which drops this entry's snapshot. Read the address bar,
+    // not page.url: page.url keeps the URL from before any shallow ?tab= change.
+    reset: () => {
+      const value = new URL(location.href).searchParams.get("tab") ?? "";
+      tab = TABS.includes(value) ? value : "clients";
+    },
   });
 
   function onTabChange(value: string) {
     const url = new URL(page.url.href);
     url.searchParams.set("tab", value);
-    replaceState(url, page.state);
+    void goto(url, { state: page.state, shallow: true, replace: true });
   }
 
   function startEdit() {
@@ -130,7 +153,9 @@
   <nav aria-label="Breadcrumb">
     <ol class="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
       <li>
-        <a href="/apps" class="hover:text-foreground hover:underline"> My Projects </a>
+        <a href="/apps" class="hover:text-foreground hover:underline">
+          My Projects
+        </a>
       </li>
       <li aria-hidden="true">/</li>
       <li aria-current="page" class="truncate text-foreground">{app.name}</li>
@@ -151,13 +176,22 @@
       <DropdownMenu.Root>
         <DropdownMenu.Trigger>
           {#snippet child({ props })}
-            <Button {...props} variant="outline" size="icon" aria-label="More actions">
+            <Button
+              {...props}
+              variant="outline"
+              size="icon"
+              aria-label="More actions"
+            >
               <EllipsisIcon />
             </Button>
           {/snippet}
         </DropdownMenu.Trigger>
         <DropdownMenu.Content align="end">
-          <DropdownMenu.Item variant="destructive" disabled={remove.pending} onSelect={onDelete}>
+          <DropdownMenu.Item
+            variant="destructive"
+            disabled={remove.pending}
+            onSelect={onDelete}
+          >
             <Trash2Icon />
             Delete project
           </DropdownMenu.Item>
@@ -201,9 +235,13 @@
     class="h-auto w-full justify-start overflow-x-auto overflow-y-hidden p-0 shadow-[inset_0_-1px_0_var(--border)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
   >
     <Tabs.Trigger value="clients" class={tabTrigger}>Apps</Tabs.Trigger>
-    <Tabs.Trigger value="authentication" class={tabTrigger}>Sign in with Recurse</Tabs.Trigger>
+    <Tabs.Trigger value="authentication" class={tabTrigger}>
+      Sign in with Recurse
+    </Tabs.Trigger>
     <Tabs.Trigger value="resources" class={tabTrigger}>APIs</Tabs.Trigger>
-    <Tabs.Trigger value="collaborators" class={tabTrigger}>Collaborators</Tabs.Trigger>
+    <Tabs.Trigger value="collaborators" class={tabTrigger}>
+      Collaborators
+    </Tabs.Trigger>
   </Tabs.List>
   <Tabs.Content value="clients" class="space-y-6 pt-4">
     <ClientSection {app} />
@@ -213,21 +251,29 @@
   </Tabs.Content>
   <Tabs.Content value="resources" class="space-y-8 pt-4">
     <section class="space-y-4" aria-labelledby="own-apis-heading">
-      <h2 id="own-apis-heading" class="text-lg font-semibold">This project's APIs</h2>
+      <!-- <h2 id="own-apis-heading" class="text-lg font-semibold">This project's APIs</h2> -->
       <ResourceSection
         {app}
         grants={data.grants}
         onlink={(resourceId) => accessGrants?.linkThisProject(resourceId)}
       />
-      <AccessGrantSection bind:this={accessGrants} {app} grants={data.grants} apps={data.catalog} />
-    </section>
-    <section class="space-y-4" aria-labelledby="other-apis-heading">
-      <h2 id="other-apis-heading" class="text-lg font-semibold">Other projects' APIs</h2>
-      <LinkedApiSection {app} grants={data.heldGrants} />
+      <AccessGrantSection
+        bind:this={accessGrants}
+        {app}
+        grants={data.grants}
+        apps={data.catalog}
+      />
+      {#if data.heldGrants.length > 0}
+        <LinkedApiSection {app} grants={data.heldGrants} />
+      {/if}
     </section>
   </Tabs.Content>
   <Tabs.Content value="collaborators" class="space-y-6 pt-4">
-    <OwnerSection {app} invites={data.invites} currentUserId={data.session.user_id} />
+    <OwnerSection
+      {app}
+      invites={data.invites}
+      currentUserId={data.session.user_id}
+    />
   </Tabs.Content>
 </Tabs.Root>
 
@@ -265,10 +311,15 @@
           aria-describedby="app-slug-description app-slug-status"
         />
         <p id="app-slug-description" class="text-xs text-muted-foreground">
-          A unique, readable ID used in your project's catalog link. Use lowercase letters, numbers,
-          and single hyphens. Changing it breaks existing catalog links.
+          A unique, readable ID used in your project's catalog link. Use
+          lowercase letters, numbers, and single hyphens. Changing it breaks
+          existing catalog links.
         </p>
-        <p id="app-slug-status" role="status" class="text-xs text-destructive empty:hidden">
+        <p
+          id="app-slug-status"
+          role="status"
+          class="text-xs text-destructive empty:hidden"
+        >
           {#if slugTaken}This slug is already in use. Choose another.{/if}
         </p>
       </div>

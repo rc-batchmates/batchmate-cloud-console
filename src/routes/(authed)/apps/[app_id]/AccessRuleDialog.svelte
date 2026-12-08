@@ -3,10 +3,7 @@
   import {
     ACCESS_TYPES,
     createAccessGrant,
-    createResourcePolicy,
     deleteAccessGrant,
-    deleteResourcePolicy,
-    updateResourcePolicy,
     type AccessGrant,
     type AccessType,
     type Resource,
@@ -67,7 +64,6 @@
   let presetAnswers = $derived<PresetAnswers>({
     access: preset?.access ?? "",
     audience: preset?.audience ?? answers.audience,
-    approval: preset?.approval ?? answers.approval,
     self: selfTypes.length > 0,
     // Keep the last picked audience while unchecked, so checking again restores it.
     selfAudience: selfTypes.length > 0 ? selfAudienceFor(selfTypes) : answers.selfAudience,
@@ -76,14 +72,10 @@
   let changedTypes = $derived(
     ACCESS_TYPES.map((t) => t.value).filter((t) => choices[t] !== current[t]),
   );
-  // All projects already includes this project, so its links are left as they are.
-  let effectiveSelf = $derived(
-    preset?.access === "all" ? currentSelf.map((g) => g.access_type) : selfTypes,
-  );
   let selfToAdd = $derived(
-    effectiveSelf.filter((t) => !currentSelf.some((g) => g.access_type === t)),
+    selfTypes.filter((t) => !currentSelf.some((g) => g.access_type === t)),
   );
-  let selfToRemove = $derived(currentSelf.filter((g) => !effectiveSelf.includes(g.access_type)));
+  let selfToRemove = $derived(currentSelf.filter((g) => !selfTypes.includes(g.access_type)));
   let changed = $derived(
     changedTypes.length > 0 || selfToAdd.length > 0 || selfToRemove.length > 0,
   );
@@ -99,7 +91,6 @@
     answers = {
       access: loaded?.access ?? "",
       audience: loaded?.audience ?? defaults.audience,
-      approval: loaded?.approval ?? defaults.approval,
       self: selfTypes.length > 0,
       selfAudience: selfAudienceFor(selfTypes) || defaults.selfAudience,
     };
@@ -115,14 +106,9 @@
     const prev = presetAnswers;
     answers = next;
     // Only rewrite the part that changed, so checking the box keeps rules that fit no preset.
-    if (
-      next.access !== prev.access ||
-      next.audience !== prev.audience ||
-      next.approval !== prev.approval
-    ) {
+    if (next.access !== prev.access || next.audience !== prev.audience) {
       const types = typesFor(next.audience);
-      const choice: RuleChoice =
-        next.access === "all" ? "all" : next.access === "request" ? next.approval : "none";
+      const choice: RuleChoice = next.access === "all" ? "all" : "none";
       // Presets leave autonomous access as it is.
       for (const t of PRESET_TYPES) {
         choices[t] = types.includes(t) ? choice : "none";
@@ -133,32 +119,15 @@
     }
   }
 
-  /** Applies the choice for one access type, adding access before removing any. */
+  /** Grants one access type to all projects, or removes that grant. */
   async function applyChoice(target: Resource, access_type: AccessType, choice: RuleChoice) {
     const resource_id = target.resource_id;
-    const policy = target.access_policies.find((p) => p.access_type === access_type);
     const grant = grants.find(
       (g) => g.any_app && g.resource.resource_id === resource_id && g.access_type === access_type,
     );
-    if (choice === "all") {
-      if (!grant) {
-        await createAccessGrant({ any_app: true, resource_id, access_type });
-      }
-    } else if (choice !== "none") {
-      if (!policy) {
-        await createResourcePolicy({
-          resource_id,
-          access_type,
-          approval: choice,
-        });
-      } else if (policy.approval !== choice) {
-        await updateResourcePolicy(policy.policy_id, { approval: choice });
-      }
-    }
-    if (policy && (choice === "all" || choice === "none")) {
-      await deleteResourcePolicy(policy.policy_id);
-    }
-    if (grant && choice !== "all") {
+    if (choice === "all" && !grant) {
+      await createAccessGrant({ any_app: true, resource_id, access_type });
+    } else if (choice === "none" && grant) {
       await deleteAccessGrant(grant.grant_id);
     }
   }

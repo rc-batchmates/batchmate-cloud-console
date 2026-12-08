@@ -8,7 +8,6 @@
   import {
     createAccessGrant,
     createResource,
-    createResourcePolicy,
     deleteResource,
     updateResource,
     type AccessGrant,
@@ -93,25 +92,25 @@
   }
 
   async function setUpAccess(resourceId: string) {
-    const { access, audience, approval, self, selfAudience } = answers;
+    const { access, audience, self, selfAudience } = answers;
     const typesFor = (a: Audience | "") =>
       AUDIENCES.find((x) => x.value === a)?.types ?? [];
     // Each step is keyed by what it creates, so a retry skips the ones already done.
     const steps: { key: string; run: () => Promise<unknown> }[] = [];
-    if (access !== "granted") {
+    if (access === "all") {
       for (const access_type of typesFor(audience)) {
-        const target = { resource_id: resourceId, access_type };
         steps.push({
-          key: `${access}:${access_type}`,
+          key: `all:${access_type}`,
           run: () =>
-            access === "all"
-              ? createAccessGrant({ any_app: true, ...target })
-              : createResourcePolicy({ ...target, approval }),
+            createAccessGrant({
+              any_app: true,
+              resource_id: resourceId,
+              access_type,
+            }),
         });
       }
     }
-    // All projects already includes this project.
-    if (self && access !== "all") {
+    if (self) {
       for (const access_type of typesFor(selfAudience)) {
         steps.push({
           key: `self:${access_type}`,

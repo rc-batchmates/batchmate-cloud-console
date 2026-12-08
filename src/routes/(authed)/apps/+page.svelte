@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { goto, replaceState } from "$app/navigation";
+  import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import CheckIcon from "@lucide/svelte/icons/check";
   import PlusIcon from "@lucide/svelte/icons/plus";
@@ -104,7 +104,7 @@
     startCreate();
     const url = new URL(page.url.href);
     url.searchParams.delete("new");
-    replaceState(url, page.state);
+    void goto(url, { state: page.state, shallow: true, replace: true });
   });
 
   async function onsubmit(event: SubmitEvent) {

@@ -261,7 +261,7 @@
         ? `Unlink ${group.app.name} from ${group.resource.name}?`
         : `Remove the all-projects link to ${group.resource.name}?`,
       description: group.app
-        ? `${group.app.name} will lose the access it has through this link. It may need to request access again, depending on the access policy.`
+        ? `${group.app.name} will lose the access it has through this link. It keeps access only if the API is open to all projects.`
         : `Projects will no longer be able to use ${group.resource.name} unless they're linked individually.`,
       action: "Unlink",
       onconfirm: async () => {

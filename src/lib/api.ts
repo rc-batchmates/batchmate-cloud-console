@@ -71,10 +71,21 @@ export interface CatalogClient {
   start_url: string | null;
 }
 
+/** Mirrors `CatalogGrantView` in `console_app/catalog_schema.py`. Only grants to all projects. */
+export interface CatalogGrant {
+  grant_id: string;
+  access_type: AccessType;
+  any_app: boolean;
+}
+
+export interface CatalogResource extends Resource {
+  access_grants: CatalogGrant[];
+}
+
 export interface CatalogApp extends App {
   owners: Owner[];
   clients: CatalogClient[];
-  resources: Resource[];
+  resources: CatalogResource[];
   created_at: string;
   updated_at: string;
 }

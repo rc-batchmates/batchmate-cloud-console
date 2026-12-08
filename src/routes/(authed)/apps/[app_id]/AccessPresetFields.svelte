@@ -6,7 +6,6 @@
   import OptionRadioGroup from "./OptionRadioGroup.svelte";
   import {
     ACCESS_MODES,
-    APPROVAL_OPTIONS,
     GRANT_AUDIENCES,
     OPTION_CARD_CLASS,
     OPTION_LABEL_CLASS,
@@ -27,9 +26,7 @@
     disabled?: boolean;
   } = $props();
 
-  // All projects already includes this project, so the link would add nothing.
-  let allProjects = $derived(value.access === "all");
-  let selfChecked = $derived(value.self && !allProjects);
+  let selfChecked = $derived(value.self);
 </script>
 
 <!-- Ids include the mode because two panels exist briefly while one closes and another opens. -->
@@ -47,21 +44,6 @@
       labelledby="{idPrefix}-{mode}-audience-label"
     />
   </div>
-  {#if mode === "request"}
-    <div class="grid gap-2">
-      <span id="{idPrefix}-{mode}-approval-label" class="text-sm font-medium">
-        How are requests handled?
-      </span>
-      <OptionRadioGroup
-        options={APPROVAL_OPTIONS}
-        value={value.approval}
-        onpick={(approval) => onchange({ ...value, approval })}
-        {disabled}
-        idPrefix="{idPrefix}-{mode}-approval"
-        labelledby="{idPrefix}-{mode}-approval-label"
-      />
-    </div>
-  {/if}
 {/snippet}
 
 <div class="grid gap-2">
@@ -75,12 +57,12 @@
     {disabled}
     idPrefix="{idPrefix}-access"
     labelledby="{idPrefix}-access-label"
-    hasPanel={(mode) => mode !== "granted"}
+    hasPanel={(mode) => mode === "all"}
     {panel}
   />
 </div>
 
-<!-- Linking the API's own project is separate from who else can use it. All projects covers it. -->
+<!-- Linking the API's own project is separate from who else can use it. -->
 <div
   class={[OPTION_CARD_CLASS, selfChecked && "border-primary bg-accent/20"]}
   data-option
@@ -90,15 +72,13 @@
       id="{idPrefix}-self"
       checked={selfChecked}
       onCheckedChange={(self) => onchange({ ...value, self })}
-      disabled={disabled || allProjects}
+      {disabled}
       class="mt-0.5"
     />
     <span class="grid flex-1 gap-0.5">
       <span class="font-medium">This project's apps</span>
       <span class="font-normal text-muted-foreground">
-        {allProjects
-          ? "Already included in all projects."
-          : "Links this project to its own API."}
+        Links this project to its own API.
       </span>
     </span>
   </Label>

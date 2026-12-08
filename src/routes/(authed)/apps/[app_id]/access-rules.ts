@@ -1,24 +1,21 @@
 import {
   ACCESS_TYPES,
-  APPROVAL_POLICIES,
   type AccessGrant,
   type AccessType,
   type AppListItem,
-  type ApprovalPolicy,
   type ClientType,
   type Resource,
 } from "#lib/api.js";
 
 /**
- * How projects get one type of access: by request (with an approval), "all" when it's granted to
- * all projects, or "none" when it isn't offered.
+ * Whether one type of access is granted to all projects ("all") or only to projects you link
+ * ("none").
  */
-export type RuleChoice = ApprovalPolicy | "none" | "all";
+export type RuleChoice = "none" | "all";
 export type Choices = Record<AccessType, RuleChoice>;
 
 export const CHOICES: { value: RuleChoice; label: string }[] = [
-  { value: "none", label: "Not offered" },
-  ...APPROVAL_POLICIES.map(({ value, label }) => ({ value, label })),
+  { value: "none", label: "Only projects I link" },
   { value: "all", label: "All projects" },
 ];
 
@@ -56,15 +53,8 @@ export const AUDIENCES: {
 // For access that always includes some apps, so "None" isn't an option.
 export const GRANT_AUDIENCES = AUDIENCES.filter((a) => a.value !== "nobody");
 
-/** The approval choices, worded for radio cards. */
-export const APPROVAL_OPTIONS = APPROVAL_POLICIES.map((p) => ({
-  value: p.value,
-  label: p.option,
-  description: p.description,
-}));
-
 /** Who an API is open to. */
-export type AccessMode = "granted" | "request" | "all";
+export type AccessMode = "granted" | "all";
 
 export const ACCESS_MODES: {
   value: AccessMode;
@@ -74,12 +64,7 @@ export const ACCESS_MODES: {
   {
     value: "granted",
     label: "Only projects I link",
-    description: "Nobody else can use or request access to this API.",
-  },
-  {
-    value: "request",
-    label: "Projects that request access",
-    description: "Projects can ask to use this API.",
+    description: "Nobody else can use this API.",
   },
   {
     value: "all",
@@ -96,7 +81,6 @@ export const ACCESS_MODES: {
 export interface PresetAnswers {
   access: AccessMode | "";
   audience: Audience;
-  approval: ApprovalPolicy;
   self: boolean;
   selfAudience: Audience | "";
 }
@@ -104,7 +88,6 @@ export interface PresetAnswers {
 export const defaultAnswers = (): PresetAnswers => ({
   access: "granted",
   audience: "any",
-  approval: "require_approval",
   self: false,
   selfAudience: "any",
 });
@@ -119,22 +102,18 @@ export function selfAudienceFor(types: AccessType[]): Audience | "" {
 export interface Preset {
   access: AccessMode;
   audience: Audience | null;
-  approval: ApprovalPolicy | null;
 }
 
 export function emptyChoices(): Choices {
   return Object.fromEntries(ACCESS_TYPES.map((t) => [t.value, "none"])) as Choices;
 }
 
-/** An API's choices. Access granted to all projects makes any rule for that type moot. */
+/** An API's choices: which access types are granted to all projects. */
 export function choicesFor(
   resource: Resource | null | undefined,
   grants: AccessGrant[] = [],
 ): Choices {
   const result = emptyChoices();
-  for (const policy of resource?.access_policies ?? []) {
-    result[policy.access_type] = policy.approval;
-  }
   for (const type of resource ? openTypesFor(resource, grants) : []) {
     result[type] = "all";
   }
@@ -156,19 +135,12 @@ export function audienceFor(types: AccessType[]): Audience | null {
 
 /** The preset matching these choices, or null when they only fit the advanced controls. */
 export function presetFor(choices: Choices): Preset | null {
-  const offered = PRESET_TYPES.filter((t) => choices[t] !== "none");
+  const offered = PRESET_TYPES.filter((t) => choices[t] === "all");
   if (offered.length === 0) {
-    return { access: "granted", audience: null, approval: null };
+    return { access: "granted", audience: null };
   }
-  const picked = new Set(offered.map((t) => choices[t]));
   const audience = audienceFor(offered);
-  if (picked.size !== 1 || !audience) {
-    return null;
-  }
-  const [choice] = picked;
-  return choice === "all"
-    ? { access: "all", audience, approval: null }
-    : { access: "request", audience, approval: choice as ApprovalPolicy };
+  return audience ? { access: "all", audience } : null;
 }
 
 // A card around each radio item. Cards nested in a disabled card aren't faded a second time.
@@ -178,20 +150,6 @@ export const OPTION_CARD_CLASS =
 // The clickable part of a card.
 export const OPTION_LABEL_CLASS =
   "cursor-pointer items-start gap-3 p-3 leading-snug has-disabled:cursor-not-allowed";
-
-/**
- * A one-line description of an API's signed-in access rules, or null when only the per-type list
- * fits. Autonomous access isn't covered by presets, so callers show it separately.
- */
-export function summarize(resource: Resource): string | null {
-  const preset = presetFor(choicesFor(resource));
-  if (!preset?.approval) {
-    return null;
-  }
-  const audience = AUDIENCES.find((a) => a.value === preset.audience)?.label;
-  const approval = approvalLabel(preset.approval);
-  return `${audience} · ${approval}`;
-}
 
 /** The access types on an API that are granted to all projects. */
 export function openTypesFor(resource: Resource, grants: AccessGrant[]): AccessType[] {
@@ -240,21 +198,14 @@ export function summarizeOpen(openTypes: AccessType[]): string | null {
   if (!audience || audience === "nobody") {
     return null;
   }
-  return `${AUDIENCES.find((a) => a.value === audience)?.label} · All projects`;
+  return AUDIENCES.find((a) => a.value === audience)?.label ?? null;
 }
 
 /** An access type's position in ACCESS_TYPES, for sorting. */
 export const accessTypeOrder = (t: AccessType) => ACCESS_TYPES.findIndex((a) => a.value === t);
 const order = accessTypeOrder;
 
-/** An API's rules in ACCESS_TYPES order. */
-export function sortedPolicies(resource: Resource) {
-  return [...resource.access_policies].sort((a, b) => order(a.access_type) - order(b.access_type));
-}
-
 export const accessTypeLabel = (value: AccessType) =>
   ACCESS_TYPES.find((t) => t.value === value)?.label ?? value;
-export const approvalLabel = (value: ApprovalPolicy) =>
-  APPROVAL_POLICIES.find((p) => p.value === value)?.label ?? value;
 export const choiceLabel = (value: RuleChoice) =>
   CHOICES.find((c) => c.value === value)?.label ?? value;
